@@ -1,0 +1,269 @@
+import { useEffect, useState } from "react";
+import { Accordion } from "./Accordion";
+import {
+  FolderIcon,
+  ImageIcon,
+  LinkIcon,
+  PanelRightIcon,
+  PinIcon,
+  PlusIcon,
+} from "./icons";
+import { fileNameFromPath } from "../lib/openMarkdown";
+import type { FileGroup } from "../lib/groupsStore";
+import type { DocImageRef, LinkedDocRef } from "../lib/parseDocMeta";
+import "./RightSidebar.css";
+
+type RightSidebarProps = {
+  collapsed: boolean;
+  hasDocument: boolean;
+  activePath: string | null;
+  pinned: boolean;
+  groups: FileGroup[];
+  membership: FileGroup[];
+  linkedDocs: LinkedDocRef[];
+  images: DocImageRef[];
+  forceOpenGroups: boolean;
+  onToggleCollapse: () => void;
+  onTogglePin: () => void;
+  onAddToGroup: (groupId: string) => void;
+  onCreateAndAddGroup: () => void;
+  onRemoveFromGroup: (groupId: string) => void;
+  onOpenLinked: (path: string) => void;
+  onScrollToImage: (index: number) => void;
+  onOpenGroup: (groupId: string) => void;
+  onForceOpenGroupsConsumed: () => void;
+};
+
+export function RightSidebar({
+  collapsed,
+  hasDocument,
+  activePath,
+  pinned,
+  groups,
+  membership,
+  linkedDocs,
+  images,
+  forceOpenGroups,
+  onToggleCollapse,
+  onTogglePin,
+  onAddToGroup,
+  onCreateAndAddGroup,
+  onRemoveFromGroup,
+  onOpenLinked,
+  onScrollToImage,
+  onOpenGroup,
+  onForceOpenGroupsConsumed,
+}: RightSidebarProps) {
+  const [openSections, setOpenSections] = useState<Record<string, boolean>>({
+    groups: false,
+    linked: false,
+    images: false,
+  });
+  const [addMenuOpen, setAddMenuOpen] = useState(false);
+
+  useEffect(() => {
+    if (forceOpenGroups) {
+      setOpenSections((prev) => ({ ...prev, groups: true }));
+      onForceOpenGroupsConsumed();
+    }
+  }, [forceOpenGroups, onForceOpenGroupsConsumed]);
+
+  const toggle = (key: string) => {
+    setOpenSections((prev) => ({ ...prev, [key]: !prev[key] }));
+  };
+
+  if (collapsed) {
+    return (
+      <aside className="right-sidebar collapsed pane">
+        <button
+          type="button"
+          className="sidebar-icon-btn"
+          aria-label="Expand document panel"
+          title="Expand document panel"
+          onClick={onToggleCollapse}
+        >
+          <PanelRightIcon />
+        </button>
+      </aside>
+    );
+  }
+
+  return (
+    <aside className="right-sidebar pane">
+      <div className="right-header">
+        <h2>Document</h2>
+        <button
+          type="button"
+          className="sidebar-icon-btn"
+          aria-label="Collapse document panel"
+          title="Collapse document panel"
+          onClick={onToggleCollapse}
+        >
+          <PanelRightIcon />
+        </button>
+      </div>
+
+      {!hasDocument || !activePath ? (
+        <p className="right-empty">Open a document to see actions and details.</p>
+      ) : (
+        <div className="right-body">
+          <div className="right-actions">
+            <button
+              type="button"
+              className={pinned ? "right-action-btn active" : "right-action-btn"}
+              onClick={onTogglePin}
+            >
+              <PinIcon />
+              {pinned ? "Unpin document" : "Pin document"}
+            </button>
+
+            <div className="add-group-wrap">
+              <button
+                type="button"
+                className={addMenuOpen ? "right-action-btn active" : "right-action-btn"}
+                onClick={() => setAddMenuOpen((v) => !v)}
+              >
+                <PlusIcon />
+                Add to group
+              </button>
+              {addMenuOpen ? (
+                <div className="add-group-menu">
+                  <button
+                    type="button"
+                    className="add-group-option"
+                    onClick={() => {
+                      onCreateAndAddGroup();
+                      setAddMenuOpen(false);
+                    }}
+                  >
+                    <PlusIcon />
+                    Create new group…
+                  </button>
+                  {groups.length === 0 ? (
+                    <p className="add-group-empty">No existing groups.</p>
+                  ) : (
+                    groups.map((group) => {
+                      const already = group.paths.includes(activePath);
+                      return (
+                        <button
+                          key={group.id}
+                          type="button"
+                          className="add-group-option"
+                          disabled={already}
+                          onClick={() => {
+                            onAddToGroup(group.id);
+                            setAddMenuOpen(false);
+                            setOpenSections((prev) => ({ ...prev, groups: true }));
+                          }}
+                        >
+                          <FolderIcon />
+                          <span>
+                            {group.name}
+                            {already ? " (already in)" : ""}
+                          </span>
+                        </button>
+                      );
+                    })
+                  )}
+                </div>
+              ) : null}
+            </div>
+          </div>
+
+          <div className="right-accordions">
+            <Accordion
+              id="doc-groups"
+              title="In groups"
+              count={membership.length}
+              open={openSections.groups}
+              onToggle={() => toggle("groups")}
+            >
+              {membership.map((group) => (
+                <div key={group.id} className="right-row">
+                  <button
+                    type="button"
+                    className="right-row-main"
+                    onClick={() => onOpenGroup(group.id)}
+                  >
+                    <FolderIcon />
+                    <span>{group.name}</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="right-row-x"
+                    aria-label={`Remove from ${group.name}`}
+                    onClick={() => onRemoveFromGroup(group.id)}
+                  >
+                    ×
+                  </button>
+                </div>
+              ))}
+            </Accordion>
+
+            <Accordion
+              id="doc-linked"
+              title="Linked documents"
+              count={linkedDocs.length}
+              open={openSections.linked}
+              onToggle={() => toggle("linked")}
+            >
+              {linkedDocs.map((doc) => (
+                <button
+                  key={doc.absolutePath}
+                  type="button"
+                  className="right-link-item"
+                  title={doc.absolutePath}
+                  onClick={() => onOpenLinked(doc.absolutePath)}
+                >
+                  <LinkIcon />
+                  <span className="right-link-text">
+                    <span className="right-link-label">{doc.label}</span>
+                    <span className="right-link-path">
+                      {fileNameFromPath(doc.absolutePath)}
+                    </span>
+                  </span>
+                </button>
+              ))}
+            </Accordion>
+
+            <Accordion
+              id="doc-images"
+              title="Images"
+              count={images.length}
+              open={openSections.images}
+              onToggle={() => toggle("images")}
+            >
+              <div className="right-thumbs">
+                {images.map((img) => (
+                  <button
+                    key={img.index}
+                    type="button"
+                    className="right-thumb"
+                    title={img.alt || img.rawSrc}
+                    onClick={() => onScrollToImage(img.index)}
+                  >
+                    {img.resolvedSrc ? (
+                      <img
+                        src={img.resolvedSrc}
+                        alt={img.alt || ""}
+                        loading="eager"
+                        decoding="async"
+                        onError={(event) => {
+                          event.currentTarget.classList.add("img-broken");
+                        }}
+                      />
+                    ) : (
+                      <span className="right-thumb-fallback">
+                        <ImageIcon />
+                      </span>
+                    )}
+                  </button>
+                ))}
+              </div>
+            </Accordion>
+          </div>
+        </div>
+      )}
+    </aside>
+  );
+}

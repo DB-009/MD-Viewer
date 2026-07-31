@@ -1,0 +1,137 @@
+.doc-page-frame {
+  width: 100%;
+  height: 100%;
+  padding: 10px 10px 0;
+  box-sizing: border-box;
+  background: var(--bg-code);
+}
+
+.doc-page-sheet {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg-preview);
+  border: 1px solid var(--border);
+  border-bottom: 0;
+  border-radius: 3px 3px 0 0;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+  position: relative;
+}
+
+.doc-page-scale {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: top left;
+  pointer-events: none;
+  user-select: none;
+}
+
+.doc-page-body {
+  padding: 40px 48px 64px;
+  color: var(--text);
+  font-size: 15px;
+  line-height: 1.55;
+  font-family: "Segoe UI", "IBM Plex Sans", "Helvetica Neue", sans-serif;
+}
+
+.doc-page-body > :first-child {
+  margin-top: 0;
+}
+
+.doc-page-body h1,
+.doc-page-body h2,
+.doc-page-body h3,
+.doc-page-body h4,
+.doc-page-body h5,
+.doc-page-body h6 {
+  margin: 0.9em 0 0.4em;
+  font-weight: 650;
+  line-height: 1.25;
+  color: var(--text-strong);
+}
+
+.doc-page-body h1 {
+  font-size: 1.85em;
+  padding-bottom: 0.25em;
+  border-bottom: 1px solid var(--border);
+}
+
+.doc-page-body h2 {
+  font-size: 1.4em;
+  padding-bottom: 0.2em;
+  border-bottom: 1px solid var(--border-soft);
+}
+
+.doc-page-body h3 {
+  font-size: 1.15em;
+}
+
+.doc-page-body p,
+.doc-page-body ul,
+.doc-page-body ol,
+.doc-page-body blockquote,
+.doc-page-body pre,
+.doc-page-body table {
+  margin: 0 0 0.85em;
+}
+
+.doc-page-body ul,
+.doc-page-body ol {
+  padding-left: 1.4em;
+}
+
+.doc-page-body code {
+  font-family: "Cascadia Code", "JetBrains Mono", Consolas, monospace;
+  font-size: 0.88em;
+  background: var(--bg-code);
+  padding: 0.1em 0.3em;
+  border-radius: 3px;
+}
+
+.doc-page-body pre {
+  background: var(--bg-pre);
+  border: 1px solid var(--border-soft);
+  border-radius: 6px;
+  padding: 10px 12px;
+  overflow: hidden;
+}
+
+.doc-page-body pre code {
+  background: transparent;
+  padding: 0;
+}
+
+.doc-page-body table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 0.9em;
+}
+
+.doc-page-body th,
+.doc-page-body td {
+  border: 1px solid var(--border);
+  padding: 5px 8px;
+}
+
+.doc-page-body th {
+  background: var(--bg-table-head);
+}
+
+.doc-page-body blockquote {
+  padding: 0 0.9em;
+  color: var(--text-subtle);
+  border-left: 3px solid var(--border-quote);
+}
+
+.doc-page-body img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 4px;
+}
+
+.doc-page-body hr {
+  border: 0;
+  border-top: 1px solid var(--border);
+  margin: 1.1em 0;
+}

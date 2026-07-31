@@ -10,9 +10,33 @@ Made by **DB009**.
 - GitHub Flavored Markdown preview — tables, task lists, strikethrough, and more
 - Syntax-highlighted code blocks (light and dark styles)
 - Local images resolved relative to the open file (remote and `data:` URLs supported)
-- Recent files sidebar (persisted, up to 25) with reopen and remove
 - Light / dark theme toggle (persisted; falls back to system preference)
-- Split layout: recent files on the left, preview with path header on the right
+
+### Layout
+
+- Three-column shell: library sidebar, left-aligned document viewer, document panel
+- Document fills the center column and scales with the window (no fixed centered container)
+- Drag handles to resize the left and right sidebars
+- Collapse / expand either sidebar; widths and collapse state are persisted
+- Collapsed left rail: expand, theme, open file, pinned / recent / file-group popups (with hover tooltips)
+- Collapsed right rail: expand-only strip
+
+### Library (left)
+
+- Tabs for **Recent Files** and **File Groups**
+- Recent list (up to 25), with pin-to-top and thumbtack markers
+- File groups you can create, delete, and open
+- Opening a group shows a Google Docs–style card grid — each card renders a miniature first-page preview of the document (not just an image thumbnail)
+
+### Document panel (right)
+
+- Pin / unpin the open document
+- Add the document to an existing group, or create a new group
+- Accordions with live counts (disabled when empty):
+  - **In groups** — membership; open a group’s card view or remove from a group
+  - **Linked documents** — local `.md` links in the file; open them directly
+  - **Images** — thumbnails from the rendered preview; click to scroll to that image in the document
+- Opening a doc from a group card expands this panel and opens **In groups**
 
 ## Tech stack
 

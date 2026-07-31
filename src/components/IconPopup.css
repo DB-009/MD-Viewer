@@ -1,0 +1,98 @@
+.icon-popup {
+  position: relative;
+}
+
+.icon-rail-btn {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.icon-rail-btn:hover {
+  background: var(--bg-recent-hover);
+  color: var(--text);
+}
+
+.icon-rail-btn.active {
+  background: var(--bg-recent-active);
+  color: var(--text-strong);
+}
+
+.icon-rail-btn svg {
+  width: 18px;
+  height: 18px;
+}
+
+.icon-popup-panel {
+  position: fixed;
+  z-index: 1000;
+  width: 260px;
+  max-height: min(70vh, 420px);
+  display: flex;
+  flex-direction: column;
+  border-radius: 12px;
+  background: var(--bg-button);
+  border: 1px solid var(--border);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+  overflow: hidden;
+}
+
+.icon-popup-title {
+  padding: 12px 14px 8px;
+  font-size: 14px;
+  font-weight: 650;
+  color: var(--text-strong);
+  border-bottom: 1px solid var(--border-soft);
+}
+
+.icon-popup-body {
+  overflow: auto;
+  padding: 6px;
+  min-height: 0;
+}
+
+.icon-popup-item {
+  appearance: none;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  display: grid;
+  grid-template-columns: 18px 1fr;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+  text-align: left;
+  font-size: 13px;
+}
+
+.icon-popup-item:hover,
+.icon-popup-item.active {
+  background: var(--bg-recent-hover);
+}
+
+.icon-popup-item.active {
+  background: var(--bg-recent-active);
+}
+
+.icon-popup-item svg {
+  width: 16px;
+  height: 16px;
+  color: var(--text-muted);
+}
+
+.icon-popup-empty {
+  padding: 12px 10px;
+  color: var(--text-muted);
+  font-size: 12px;
+}

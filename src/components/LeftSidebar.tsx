@@ -1,0 +1,355 @@
+import { useCallback, useState } from "react";
+import { ThemeToggle } from "./ThemeToggle";
+import { IconPopup } from "./IconPopup";
+import {
+  ChevronIcon,
+  ClockIcon,
+  FolderIcon,
+  NewFileIcon,
+  PanelLeftIcon,
+  PinIcon,
+  PlusIcon,
+} from "./icons";
+import { fileNameFromPath } from "../lib/openMarkdown";
+import type { FileGroup } from "../lib/groupsStore";
+import type { RecentFile } from "../lib/recentStore";
+import type { Theme } from "../lib/theme";
+import "./LeftSidebar.css";
+
+export type LeftTab = "recent" | "groups";
+type RailPopup = "pinned" | "recent" | "groups" | null;
+
+type LeftSidebarProps = {
+  collapsed: boolean;
+  files: RecentFile[];
+  pinnedPaths: string[];
+  groups: FileGroup[];
+  activePath: string | null;
+  activeTab: LeftTab;
+  selectedGroupId: string | null;
+  theme: Theme;
+  onThemeChange: (theme: Theme) => void;
+  onOpen: () => void;
+  onSelect: (path: string) => void;
+  onRemove: (path: string) => void;
+  onTabChange: (tab: LeftTab) => void;
+  onSelectGroup: (groupId: string) => void;
+  onCreateGroup: () => void;
+  onDeleteGroup: (groupId: string) => void;
+  onToggleCollapse: () => void;
+};
+
+function PopupFileList({
+  files,
+  activePath,
+  pinnedSet,
+  onSelect,
+}: {
+  files: RecentFile[];
+  activePath: string | null;
+  pinnedSet?: Set<string>;
+  onSelect: (path: string) => void;
+}) {
+  if (files.length === 0) {
+    return <p className="icon-popup-empty">Nothing here yet.</p>;
+  }
+  return (
+    <>
+      {files.map((file) => (
+        <button
+          key={file.path}
+          type="button"
+          className={
+            file.path === activePath
+              ? "icon-popup-item active"
+              : "icon-popup-item"
+          }
+          onClick={() => onSelect(file.path)}
+          title={file.path}
+        >
+          {pinnedSet?.has(file.path) ? <PinIcon /> : <ClockIcon />}
+          <span className="popup-item-label">{fileNameFromPath(file.path)}</span>
+        </button>
+      ))}
+    </>
+  );
+}
+
+export function LeftSidebar({
+  collapsed,
+  files,
+  pinnedPaths,
+  groups,
+  activePath,
+  activeTab,
+  selectedGroupId,
+  theme,
+  onThemeChange,
+  onOpen,
+  onSelect,
+  onRemove,
+  onTabChange,
+  onSelectGroup,
+  onCreateGroup,
+  onDeleteGroup,
+  onToggleCollapse,
+}: LeftSidebarProps) {
+  const [openPopup, setOpenPopup] = useState<RailPopup>(null);
+  const closePopup = useCallback(() => setOpenPopup(null), []);
+
+  const pinnedSet = new Set(pinnedPaths);
+  const pinnedFiles = pinnedPaths
+    .map((path) => files.find((f) => f.path === path) ?? { path, lastOpened: 0 })
+    .filter((f) => pinnedSet.has(f.path));
+
+  const selectAndClose = useCallback(
+    (path: string) => {
+      onSelect(path);
+      setOpenPopup(null);
+    },
+    [onSelect],
+  );
+
+  const selectGroupAndClose = useCallback(
+    (groupId: string) => {
+      onSelectGroup(groupId);
+      setOpenPopup(null);
+    },
+    [onSelectGroup],
+  );
+
+  if (collapsed) {
+    return (
+      <aside className="left-sidebar collapsed pane">
+        <button
+          type="button"
+          className="icon-rail-btn"
+          aria-label="Expand sidebar"
+          data-tooltip="Expand sidebar"
+          onClick={onToggleCollapse}
+        >
+          <PanelLeftIcon />
+        </button>
+
+        <div className="left-rail-theme">
+          <ThemeToggle theme={theme} onChange={onThemeChange} compact />
+        </div>
+
+        <button
+          type="button"
+          className="icon-rail-btn"
+          aria-label="Open file"
+          data-tooltip="Open file"
+          onClick={onOpen}
+        >
+          <NewFileIcon />
+        </button>
+
+        <div className="left-rail-stack">
+          <IconPopup
+            id="pinned"
+            label="Pinned documents"
+            title="Pinned"
+            icon={<PinIcon />}
+            open={openPopup === "pinned"}
+            active={pinnedFiles.some((f) => f.path === activePath)}
+            onOpen={() => setOpenPopup("pinned")}
+            onClose={closePopup}
+          >
+            <PopupFileList
+              files={pinnedFiles}
+              activePath={activePath}
+              pinnedSet={pinnedSet}
+              onSelect={selectAndClose}
+            />
+          </IconPopup>
+
+          <IconPopup
+            id="recent"
+            label="Recent files"
+            title="Recent"
+            icon={<ClockIcon />}
+            open={openPopup === "recent"}
+            active={Boolean(activePath)}
+            onOpen={() => setOpenPopup("recent")}
+            onClose={closePopup}
+          >
+            <PopupFileList
+              files={files}
+              activePath={activePath}
+              pinnedSet={pinnedSet}
+              onSelect={selectAndClose}
+            />
+          </IconPopup>
+
+          <IconPopup
+            id="groups"
+            label="File groups"
+            title="File Groups"
+            icon={<FolderIcon />}
+            open={openPopup === "groups"}
+            active={activeTab === "groups"}
+            onOpen={() => setOpenPopup("groups")}
+            onClose={closePopup}
+          >
+            {groups.length === 0 ? (
+              <p className="icon-popup-empty">No groups yet.</p>
+            ) : (
+              groups.map((group) => (
+                <button
+                  key={group.id}
+                  type="button"
+                  className={
+                    selectedGroupId === group.id
+                      ? "icon-popup-item active"
+                      : "icon-popup-item"
+                  }
+                  onClick={() => selectGroupAndClose(group.id)}
+                >
+                  <FolderIcon />
+                  <span className="popup-item-label">
+                    {group.name}
+                    <span className="popup-item-meta"> · {group.paths.length}</span>
+                  </span>
+                </button>
+              ))
+            )}
+          </IconPopup>
+        </div>
+      </aside>
+    );
+  }
+
+  return (
+    <aside className="left-sidebar pane">
+      <div className="sidebar-header">
+        <div className="sidebar-title-row">
+          <h1>Markdown Viewer</h1>
+          <button
+            type="button"
+            className="sidebar-icon-btn"
+            aria-label="Collapse sidebar"
+            title="Collapse sidebar"
+            onClick={onToggleCollapse}
+          >
+            <PanelLeftIcon />
+          </button>
+        </div>
+        <div className="sidebar-controls">
+          <ThemeToggle theme={theme} onChange={onThemeChange} />
+          <button type="button" className="open-button" onClick={onOpen}>
+            <NewFileIcon />
+            Open…
+          </button>
+        </div>
+      </div>
+
+      <div className="sidebar-tabs" role="tablist" aria-label="Sidebar views">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === "recent"}
+          className={activeTab === "recent" ? "sidebar-tab active" : "sidebar-tab"}
+          onClick={() => onTabChange("recent")}
+        >
+          Recent Files
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === "groups"}
+          className={activeTab === "groups" ? "sidebar-tab active" : "sidebar-tab"}
+          onClick={() => onTabChange("groups")}
+        >
+          File Groups
+        </button>
+      </div>
+
+      {activeTab === "recent" ? (
+        files.length === 0 ? (
+          <p className="sidebar-empty">No recent files yet.</p>
+        ) : (
+          <ul className="recent-list">
+            {files.map((file) => {
+              const active = file.path === activePath;
+              const pinned = pinnedSet.has(file.path);
+              return (
+                <li
+                  key={file.path}
+                  className={active ? "recent-item active" : "recent-item"}
+                >
+                  <button
+                    type="button"
+                    className="recent-main"
+                    onClick={() => onSelect(file.path)}
+                    title={file.path}
+                  >
+                    <span className="recent-name-row">
+                      {pinned ? <PinIcon className="recent-pin" /> : null}
+                      <span className="recent-name">
+                        {fileNameFromPath(file.path)}
+                      </span>
+                    </span>
+                    <span className="recent-path">{file.path}</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="recent-remove"
+                    aria-label={`Remove ${fileNameFromPath(file.path)} from recent`}
+                    onClick={() => onRemove(file.path)}
+                  >
+                    ×
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        )
+      ) : (
+        <div className="groups-pane">
+          <div className="groups-toolbar">
+            <button type="button" className="groups-add-btn" onClick={onCreateGroup}>
+              <PlusIcon />
+              New group
+            </button>
+          </div>
+          {groups.length === 0 ? (
+            <p className="sidebar-empty">No file groups yet.</p>
+          ) : (
+            <ul className="groups-list">
+              {groups.map((group) => {
+                const selected = group.id === selectedGroupId;
+                return (
+                  <li key={group.id} className={selected ? "group-item selected" : "group-item"}>
+                    <button
+                      type="button"
+                      className="group-main"
+                      onClick={() => onSelectGroup(group.id)}
+                    >
+                      <FolderIcon className="group-item-icon" />
+                      <span className="group-item-text">
+                        <span className="group-item-name">{group.name}</span>
+                        <span className="group-item-count">
+                          {group.paths.length} file{group.paths.length === 1 ? "" : "s"}
+                        </span>
+                      </span>
+                      <ChevronIcon className="group-item-chevron" />
+                    </button>
+                    <button
+                      type="button"
+                      className="recent-remove"
+                      aria-label={`Delete group ${group.name}`}
+                      onClick={() => onDeleteGroup(group.id)}
+                    >
+                      ×
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </div>
+      )}
+    </aside>
+  );
+}

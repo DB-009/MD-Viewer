@@ -1,0 +1,104 @@
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ImgHTMLAttributes,
+  type ReactNode,
+} from "react";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
+import { resolveImageSrc } from "../lib/resolveImageSrc";
+import "./DocPagePreview.css";
+
+const PAGE_WIDTH = 720;
+
+type DocPagePreviewProps = {
+  content: string;
+  filePath: string;
+};
+
+/** Keep roughly a first-page worth of markdown for card previews. */
+export function firstPageMarkdown(content: string): string {
+  const lines = content.split(/\r?\n/);
+  const out: string[] = [];
+  let chars = 0;
+  for (const line of lines) {
+    out.push(line);
+    chars += line.length + 1;
+    if (chars >= 3200) {
+      break;
+    }
+  }
+  return out.join("\n");
+}
+
+function PreviewImage({
+  src,
+  alt,
+  markdownFilePath,
+  ...props
+}: ImgHTMLAttributes<HTMLImageElement> & { markdownFilePath: string }) {
+  const resolved = resolveImageSrc(
+    typeof src === "string" ? src : undefined,
+    markdownFilePath,
+  );
+  return <img {...props} src={resolved} alt={alt ?? ""} loading="lazy" />;
+}
+
+export function DocPagePreview({ content, filePath }: DocPagePreviewProps) {
+  const frameRef = useRef<HTMLDivElement>(null);
+  const [scale, setScale] = useState(0.22);
+  const pageContent = useMemo(() => firstPageMarkdown(content), [content]);
+
+  useEffect(() => {
+    const el = frameRef.current;
+    if (!el) {
+      return;
+    }
+    const update = () => {
+      const width = el.clientWidth;
+      if (width > 0) {
+        setScale(width / PAGE_WIDTH);
+      }
+    };
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  const components = useMemo(
+    () => ({
+      img: (props: ImgHTMLAttributes<HTMLImageElement>) => (
+        <PreviewImage {...props} markdownFilePath={filePath} />
+      ),
+      a: ({ children }: { children?: ReactNode }) => <span>{children}</span>,
+    }),
+    [filePath],
+  );
+
+  return (
+    <div className="doc-page-frame" ref={frameRef} aria-hidden="true">
+      <div className="doc-page-sheet">
+        <div
+          className="doc-page-scale"
+          style={{
+            width: PAGE_WIDTH,
+            transform: `scale(${scale})`,
+          }}
+        >
+          <div className="doc-page-body">
+            <ReactMarkdown
+              remarkPlugins={[remarkGfm]}
+              components={components}
+              urlTransform={(url) => url}
+            >
+              {pageContent}
+            </ReactMarkdown>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

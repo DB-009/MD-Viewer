@@ -1,18 +1,31 @@
-import { useEffect, useMemo, type ImgHTMLAttributes } from "react";
+import {
+  forwardRef,
+  useEffect,
+  useImperativeHandle,
+  useMemo,
+  useRef,
+  type ImgHTMLAttributes,
+} from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import rehypeHighlight from "rehype-highlight";
 import githubLight from "highlight.js/styles/github.css?url";
 import githubDark from "highlight.js/styles/github-dark.css?url";
 import { resolveImageSrc } from "../lib/resolveImageSrc";
+import type { DocImageRef } from "../lib/parseDocMeta";
 import type { Theme } from "../lib/theme";
 import "./MarkdownPreview.css";
+
+export type MarkdownPreviewHandle = {
+  scrollToImage: (index: number) => void;
+};
 
 type MarkdownPreviewProps = {
   content: string | null;
   filePath: string | null;
   error: string | null;
   theme: Theme;
+  onImagesChange?: (images: DocImageRef[]) => void;
 };
 
 function MarkdownImage({
@@ -20,7 +33,9 @@ function MarkdownImage({
   alt,
   markdownFilePath,
   ...props
-}: ImgHTMLAttributes<HTMLImageElement> & { markdownFilePath: string | null }) {
+}: ImgHTMLAttributes<HTMLImageElement> & {
+  markdownFilePath: string | null;
+}) {
   const resolved = resolveImageSrc(
     typeof src === "string" ? src : undefined,
     markdownFilePath,
@@ -39,12 +54,15 @@ function MarkdownImage({
   );
 }
 
-export function MarkdownPreview({
-  content,
-  filePath,
-  error,
-  theme,
-}: MarkdownPreviewProps) {
+export const MarkdownPreview = forwardRef<
+  MarkdownPreviewHandle,
+  MarkdownPreviewProps
+>(function MarkdownPreview(
+  { content, filePath, error, theme, onImagesChange },
+  ref,
+) {
+  const bodyRef = useRef<HTMLElement>(null);
+
   useEffect(() => {
     let link = document.getElementById("hljs-theme") as HTMLLinkElement | null;
     if (!link) {
@@ -55,6 +73,57 @@ export function MarkdownPreview({
     }
     link.href = theme === "dark" ? githubDark : githubLight;
   }, [theme]);
+
+  useEffect(() => {
+    const root = bodyRef.current;
+    if (!root || content === null) {
+      onImagesChange?.([]);
+      return;
+    }
+
+    let lastKey = "";
+    const report = () => {
+      const imgs = Array.from(root.querySelectorAll("img"));
+      imgs.forEach((img, index) => {
+        img.setAttribute("data-md-img-index", String(index));
+        img.id = `md-img-${index}`;
+      });
+      const next = imgs.map((img, index) => ({
+        index,
+        alt: img.getAttribute("alt") ?? "",
+        rawSrc: img.getAttribute("src") ?? "",
+        resolvedSrc: img.currentSrc || img.src || img.getAttribute("src") || "",
+      }));
+      const key = next.map((img) => img.resolvedSrc).join("\n");
+      if (key === lastKey) {
+        return;
+      }
+      lastKey = key;
+      onImagesChange?.(next);
+    };
+
+    report();
+    const frame = window.requestAnimationFrame(report);
+    const observer = new MutationObserver(report);
+    observer.observe(root, { childList: true, subtree: true });
+    return () => {
+      window.cancelAnimationFrame(frame);
+      observer.disconnect();
+    };
+  }, [content, filePath, onImagesChange]);
+
+  useImperativeHandle(ref, () => ({
+    scrollToImage: (index: number) => {
+      const el = bodyRef.current?.querySelector(
+        `[data-md-img-index="${index}"]`,
+      ) as HTMLElement | null;
+      if (el) {
+        el.scrollIntoView({ behavior: "smooth", block: "center" });
+        el.classList.add("img-flash");
+        window.setTimeout(() => el.classList.remove("img-flash"), 1200);
+      }
+    },
+  }));
 
   const components = useMemo(
     () => ({
@@ -92,7 +161,7 @@ export function MarkdownPreview({
   return (
     <section className="preview pane">
       {filePath ? <header className="preview-path">{filePath}</header> : null}
-      <article className="markdown-body">
+      <article className="markdown-body" ref={bodyRef}>
         <ReactMarkdown
           remarkPlugins={[remarkGfm]}
           rehypePlugins={[rehypeHighlight]}
@@ -104,4 +173,4 @@ export function MarkdownPreview({
       </article>
     </section>
   );
-}
+});

@@ -4,6 +4,7 @@ import "./ThemeToggle.css";
 type ThemeToggleProps = {
   theme: Theme;
   onChange: (theme: Theme) => void;
+  compact?: boolean;
 };
 
 function SunIcon() {
@@ -36,14 +37,20 @@ function MoonIcon() {
   );
 }
 
-export function ThemeToggle({ theme, onChange }: ThemeToggleProps) {
+export function ThemeToggle({ theme, onChange, compact = false }: ThemeToggleProps) {
   return (
-    <div className="theme-toggle" role="group" aria-label="Color theme">
+    <div
+      className={compact ? "theme-toggle compact" : "theme-toggle"}
+      role="group"
+      aria-label="Color theme"
+    >
       <button
         type="button"
         className={theme === "light" ? "theme-option active" : "theme-option"}
         aria-label="Light mode"
         aria-pressed={theme === "light"}
+        data-tooltip={compact ? "Light mode" : undefined}
+        title={compact ? undefined : "Light mode"}
         onClick={() => onChange("light")}
       >
         <SunIcon />
@@ -53,6 +60,8 @@ export function ThemeToggle({ theme, onChange }: ThemeToggleProps) {
         className={theme === "dark" ? "theme-option active" : "theme-option"}
         aria-label="Dark mode"
         aria-pressed={theme === "dark"}
+        data-tooltip={compact ? "Dark mode" : undefined}
+        title={compact ? undefined : "Dark mode"}
         onClick={() => onChange("dark")}
       >
         <MoonIcon />

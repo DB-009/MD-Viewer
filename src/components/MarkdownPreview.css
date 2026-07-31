@@ -47,12 +47,12 @@
 .markdown-body {
   flex: 1;
   overflow: auto;
-  padding: 28px 36px 48px;
-  max-width: 920px;
+  padding: 28px clamp(20px, 3vw, 40px) 48px;
   width: 100%;
-  margin: 0 auto;
+  max-width: 100%;
+  margin: 0;
   color: var(--text);
-  font-size: 15px;
+  font-size: clamp(14px, 0.85vw + 11px, 16px);
   line-height: 1.7;
 }
 
@@ -178,6 +178,7 @@
   max-width: 100%;
   height: auto;
   border-radius: 6px;
+  transition: outline-color 200ms ease, box-shadow 200ms ease;
 }
 
 .markdown-body img.img-broken {
@@ -185,6 +186,11 @@
   min-width: 48px;
   min-height: 48px;
   opacity: 0.55;
+}
+
+.markdown-body img.img-flash {
+  outline: 2px solid var(--link);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--link) 25%, transparent);
 }
 
 .markdown-body input[type="checkbox"] {

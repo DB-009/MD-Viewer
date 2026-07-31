@@ -65,7 +65,29 @@ export function resolveImageSrc(
     return "";
   }
 
-  const trimmed = src.trim();
+  let trimmed = src.trim();
+  if (!trimmed) {
+    return "";
+  }
+
+  // GFM / commonmark: ![alt](<path with spaces.png>)
+  if (trimmed.startsWith("<") && trimmed.endsWith(">")) {
+    trimmed = trimmed.slice(1, -1).trim();
+  }
+  // Strip wrapping quotes sometimes left by exporters.
+  if (
+    (trimmed.startsWith('"') && trimmed.endsWith('"')) ||
+    (trimmed.startsWith("'") && trimmed.endsWith("'"))
+  ) {
+    trimmed = trimmed.slice(1, -1).trim();
+  }
+
+  try {
+    trimmed = decodeURIComponent(trimmed);
+  } catch {
+    // keep original if malformed % sequences
+  }
+
   if (!trimmed) {
     return "";
   }
