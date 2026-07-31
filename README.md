@@ -8,6 +8,7 @@ Made by **DB009**.
 
 - Open markdown files (`.md`, `.markdown`, `.mdown`, `.mkd`) via the native file dialog
 - GitHub Flavored Markdown preview — tables, task lists, strikethrough, and more
+- Optional per-document **Break on every newline** mode (single newlines render as hard breaks; standard Markdown soft breaks otherwise)
 - Syntax-highlighted code blocks (light and dark styles)
 - Local images resolved relative to the open file (remote and `data:` URLs supported)
 - Light / dark theme toggle (persisted; falls back to system preference)
@@ -27,12 +28,15 @@ Made by **DB009**.
 
 - Tabs for **Recent Files** and **File Groups**
 - Recent list (up to 25), with pin-to-top and thumbtack markers
+- Recent order stays put when you open a file from Recent, a group, or a linked doc — it only auto-updates when you use **Open**
 - File groups you can create, delete, and open
 - Opening a group shows a Google Docs–style card grid — each card renders a miniature first-page preview of the document
 - On the group card grid, **right-click** a card for Open / Add to group / Remove from this group (remove asks for confirmation)
 
 ### Document panel (right)
 
+- **Break on every newline** — toggles soft-break rendering for the current file only (persisted per path)
+- **Mark as recent** — adds the open document to Recent or moves it to the top
 - Pin / unpin the open document
 - Add the document to an existing group, or create a new group
 - Accordions with live counts (disabled when empty):
@@ -43,7 +47,7 @@ Made by **DB009**.
 
 ## Tech stack
 
-Tauri 2 · React 19 · TypeScript · Vite · `react-markdown` · `remark-gfm` · `rehype-highlight`
+Tauri 2 · React 19 · TypeScript · Vite · `react-markdown` · `remark-gfm` · `remark-breaks` · `rehype-highlight`
 
 ## Prerequisites
 
