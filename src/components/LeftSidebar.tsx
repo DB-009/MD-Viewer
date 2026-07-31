@@ -27,6 +27,7 @@ type LeftSidebarProps = {
   activePath: string | null;
   activeTab: LeftTab;
   selectedGroupId: string | null;
+  missingPaths: Set<string>;
   theme: Theme;
   onThemeChange: (theme: Theme) => void;
   onOpen: () => void;
@@ -43,11 +44,13 @@ function PopupFileList({
   files,
   activePath,
   pinnedSet,
+  missingPaths,
   onSelect,
 }: {
   files: RecentFile[];
   activePath: string | null;
   pinnedSet?: Set<string>;
+  missingPaths: Set<string>;
   onSelect: (path: string) => void;
 }) {
   if (files.length === 0) {
@@ -55,22 +58,31 @@ function PopupFileList({
   }
   return (
     <>
-      {files.map((file) => (
-        <button
-          key={file.path}
-          type="button"
-          className={
-            file.path === activePath
-              ? "icon-popup-item active"
-              : "icon-popup-item"
-          }
-          onClick={() => onSelect(file.path)}
-          title={file.path}
-        >
-          {pinnedSet?.has(file.path) ? <PinIcon /> : <ClockIcon />}
-          <span className="popup-item-label">{fileNameFromPath(file.path)}</span>
-        </button>
-      ))}
+      {files.map((file) => {
+        const missing = missingPaths.has(file.path);
+        const className = [
+          "icon-popup-item",
+          file.path === activePath ? "active" : "",
+          missing ? "missing" : "",
+        ]
+          .filter(Boolean)
+          .join(" ");
+        return (
+          <button
+            key={file.path}
+            type="button"
+            className={className}
+            onClick={() => onSelect(file.path)}
+            title={missing ? `Deleted — ${file.path}` : file.path}
+          >
+            {pinnedSet?.has(file.path) ? <PinIcon /> : <ClockIcon />}
+            <span className="popup-item-label">
+              {fileNameFromPath(file.path)}
+              {missing ? <span className="missing-inline"> · Deleted</span> : null}
+            </span>
+          </button>
+        );
+      })}
     </>
   );
 }
@@ -83,6 +95,7 @@ export function LeftSidebar({
   activePath,
   activeTab,
   selectedGroupId,
+  missingPaths,
   theme,
   onThemeChange,
   onOpen,
@@ -160,6 +173,7 @@ export function LeftSidebar({
               files={pinnedFiles}
               activePath={activePath}
               pinnedSet={pinnedSet}
+              missingPaths={missingPaths}
               onSelect={selectAndClose}
             />
           </IconPopup>
@@ -178,6 +192,7 @@ export function LeftSidebar({
               files={files}
               activePath={activePath}
               pinnedSet={pinnedSet}
+              missingPaths={missingPaths}
               onSelect={selectAndClose}
             />
           </IconPopup>
@@ -273,22 +288,30 @@ export function LeftSidebar({
             {files.map((file) => {
               const active = file.path === activePath;
               const pinned = pinnedSet.has(file.path);
+              const missing = missingPaths.has(file.path);
+              const itemClass = [
+                "recent-item",
+                active ? "active" : "",
+                missing ? "missing" : "",
+              ]
+                .filter(Boolean)
+                .join(" ");
               return (
-                <li
-                  key={file.path}
-                  className={active ? "recent-item active" : "recent-item"}
-                >
+                <li key={file.path} className={itemClass}>
                   <button
                     type="button"
                     className="recent-main"
                     onClick={() => onSelect(file.path)}
-                    title={file.path}
+                    title={missing ? `Deleted — ${file.path}` : file.path}
                   >
                     <span className="recent-name-row">
                       {pinned ? <PinIcon className="recent-pin" /> : null}
                       <span className="recent-name">
                         {fileNameFromPath(file.path)}
                       </span>
+                      {missing ? (
+                        <span className="missing-badge">Deleted</span>
+                      ) : null}
                     </span>
                     <span className="recent-path">{file.path}</span>
                   </button>

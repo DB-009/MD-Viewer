@@ -85,6 +85,19 @@
   background: var(--bg-recent-active);
 }
 
+.icon-popup-item.missing {
+  color: var(--danger);
+}
+
+.icon-popup-item.missing:hover,
+.icon-popup-item.missing.active {
+  background: var(--danger-bg);
+}
+
+.icon-popup-item.missing svg {
+  color: var(--danger);
+}
+
 .icon-popup-item svg {
   width: 16px;
   height: 16px;

@@ -11,6 +11,8 @@ Made by **DB009**.
 - Syntax-highlighted code blocks (light and dark styles)
 - Local images resolved relative to the open file (remote and `data:` URLs supported)
 - Light / dark theme toggle (persisted; falls back to system preference)
+- Open documents **auto-reload** when changed on disk, with a brief status toast
+- Missing files (deleted on disk) are marked with a red **Deleted** status in recent, pinned, and group views
 
 ### Layout
 
@@ -26,7 +28,8 @@ Made by **DB009**.
 - Tabs for **Recent Files** and **File Groups**
 - Recent list (up to 25), with pin-to-top and thumbtack markers
 - File groups you can create, delete, and open
-- Opening a group shows a Google Docs–style card grid — each card renders a miniature first-page preview of the document (not just an image thumbnail)
+- Opening a group shows a Google Docs–style card grid — each card renders a miniature first-page preview of the document
+- On the group card grid, **right-click** a card for Open / Add to group / Remove from this group (remove asks for confirmation)
 
 ### Document panel (right)
 

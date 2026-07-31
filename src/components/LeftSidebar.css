@@ -234,9 +234,41 @@
   background: var(--bg-recent-active);
 }
 
-.recent-item:not(.active):hover,
+.recent-item.missing {
+  background: var(--danger-bg);
+}
+
+.recent-item.missing.active {
+  background: color-mix(in srgb, var(--danger-bg) 80%, var(--bg-recent-active));
+}
+
+.recent-item.missing .recent-name,
+.recent-item.missing .recent-path,
+.recent-item.missing .recent-pin {
+  color: var(--danger);
+}
+
+.recent-item:not(.active):not(.missing):hover,
 .group-item:not(.selected):hover {
   background: var(--bg-recent-hover);
+}
+
+.missing-badge {
+  flex-shrink: 0;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 14%, transparent);
+  border: 1px solid color-mix(in srgb, var(--danger) 30%, transparent);
+}
+
+.missing-inline {
+  color: var(--danger);
+  font-weight: 600;
 }
 
 .recent-main,

@@ -8,6 +8,12 @@ import {
 import { ResizeHandle } from "./components/ResizeHandle";
 import { RightSidebar } from "./components/RightSidebar";
 import {
+  findMissingPaths,
+  isModifyWatchEvent,
+  isRemoveWatchEvent,
+  watchMarkdownFile,
+} from "./lib/fileStatus";
+import {
   addPathToGroup,
   createFileGroup,
   deleteFileGroup,
@@ -27,7 +33,7 @@ import {
   saveLayoutPrefs,
   type LayoutPrefs,
 } from "./lib/layoutStore";
-import { pickMarkdownFile, readMarkdown } from "./lib/openMarkdown";
+import { fileNameFromPath, pickMarkdownFile, readMarkdown } from "./lib/openMarkdown";
 import {
   extractDocImages,
   extractLinkedDocs,
@@ -65,6 +71,8 @@ function App() {
   const [centerMode, setCenterMode] = useState<CenterMode>({ kind: "document" });
   const [forceOpenGroups, setForceOpenGroups] = useState(false);
   const [docImages, setDocImages] = useState<DocImageRef[]>([]);
+  const [missingPaths, setMissingPaths] = useState<Set<string>>(() => new Set());
+  const [liveNotice, setLiveNotice] = useState<string | null>(null);
   const [layout, setLayout] = useState<LayoutPrefs>({
     leftWidth: 280,
     rightWidth: 300,
@@ -73,11 +81,16 @@ function App() {
   });
   const previewRef = useRef<MarkdownPreviewHandle>(null);
   const layoutRef = useRef(layout);
+  const contentRef = useRef(content);
   const inTauri = isTauri();
 
   useEffect(() => {
     layoutRef.current = layout;
   }, [layout]);
+
+  useEffect(() => {
+    contentRef.current = content;
+  }, [content]);
 
   useEffect(() => {
     applyTheme(theme);
@@ -105,6 +118,119 @@ function App() {
       });
   }, [inTauri]);
 
+  const trackedPaths = useMemo(() => {
+    const paths = [
+      ...recentFiles.map((f) => f.path),
+      ...pinnedPaths,
+      ...groups.flatMap((g) => g.paths),
+    ];
+    if (activePath) {
+      paths.push(activePath);
+    }
+    return [...new Set(paths)];
+  }, [recentFiles, pinnedPaths, groups, activePath]);
+
+  const refreshMissing = useCallback(async () => {
+    if (!isTauri() || trackedPaths.length === 0) {
+      setMissingPaths(new Set());
+      return;
+    }
+    try {
+      const missing = await findMissingPaths(trackedPaths);
+      setMissingPaths(missing);
+    } catch (err) {
+      console.error(err);
+    }
+  }, [trackedPaths]);
+
+  useEffect(() => {
+    void refreshMissing();
+    const onFocus = () => {
+      void refreshMissing();
+    };
+    window.addEventListener("focus", onFocus);
+    const interval = window.setInterval(() => {
+      void refreshMissing();
+    }, 8000);
+    return () => {
+      window.removeEventListener("focus", onFocus);
+      window.clearInterval(interval);
+    };
+  }, [refreshMissing]);
+
+  useEffect(() => {
+    if (!liveNotice) {
+      return;
+    }
+    const timer = window.setTimeout(() => setLiveNotice(null), 2200);
+    return () => window.clearTimeout(timer);
+  }, [liveNotice]);
+
+  useEffect(() => {
+    if (!inTauri || !activePath) {
+      return;
+    }
+    let cancelled = false;
+    let unwatch: (() => void) | undefined;
+
+    void watchMarkdownFile(activePath, (event) => {
+      if (cancelled) {
+        return;
+      }
+      void (async () => {
+        if (isRemoveWatchEvent(event)) {
+          setContent(null);
+          setError("This file was deleted on disk.");
+          setMissingPaths((prev) => new Set(prev).add(activePath));
+          setLiveNotice("File deleted");
+          return;
+        }
+        if (!isModifyWatchEvent(event) && event.type !== "any") {
+          return;
+        }
+        try {
+          const text = await readMarkdown(activePath);
+          if (cancelled) {
+            return;
+          }
+          if (text !== contentRef.current) {
+            setContent(text);
+            setError(null);
+            setMissingPaths((prev) => {
+              if (!prev.has(activePath)) {
+                return prev;
+              }
+              const next = new Set(prev);
+              next.delete(activePath);
+              return next;
+            });
+            setLiveNotice("File updated");
+          }
+        } catch {
+          setContent(null);
+          setError("This file was deleted on disk.");
+          setMissingPaths((prev) => new Set(prev).add(activePath));
+          setLiveNotice("File deleted");
+        }
+      })();
+    })
+      .then((fn) => {
+        if (cancelled) {
+          fn();
+        } else {
+          unwatch = fn;
+        }
+      })
+      .catch((err: unknown) => {
+        console.error("File watch failed:", err);
+      });
+
+    return () => {
+      cancelled = true;
+      unwatch?.();
+    };
+  }, [activePath, inTauri]);
+
   const persistLayout = useCallback(async (next: LayoutPrefs) => {
     setLayout(next);
     if (!isTauri()) {
@@ -127,6 +253,14 @@ function App() {
         const text = await readMarkdown(path);
         setContent(text);
         setActivePath(path);
+        setMissingPaths((prev) => {
+          if (!prev.has(path)) {
+            return prev;
+          }
+          const next = new Set(prev);
+          next.delete(path);
+          return next;
+        });
         const updated = await addRecentFile(path);
         setRecentFiles(updated);
         if (options?.fromGroup) {
@@ -145,6 +279,7 @@ function App() {
         setError(message);
         setContent(null);
         setActivePath(path);
+        setMissingPaths((prev) => new Set(prev).add(path));
       } finally {
         setLoading(false);
       }
@@ -208,6 +343,16 @@ function App() {
     setForceOpenGroups(true);
   }, [activePath]);
 
+  const handleCreateGroupWithPath = useCallback(async (path: string) => {
+    const name = window.prompt(`New group for “${fileNameFromPath(path)}”`);
+    if (!name?.trim()) {
+      return;
+    }
+    const next = await createFileGroup(name.trim(), [path]);
+    setGroups(next);
+    setLeftTab("groups");
+  }, []);
+
   const handleAddToGroup = useCallback(
     async (groupId: string) => {
       if (!activePath) {
@@ -219,6 +364,11 @@ function App() {
     [activePath],
   );
 
+  const handleAddPathToGroup = useCallback(async (groupId: string, path: string) => {
+    const next = await addPathToGroup(groupId, path);
+    setGroups(next);
+  }, []);
+
   const handleRemoveFromGroup = useCallback(
     async (groupId: string) => {
       if (!activePath) {
@@ -228,6 +378,14 @@ function App() {
       setGroups(next);
     },
     [activePath],
+  );
+
+  const handleRemovePathFromGroup = useCallback(
+    async (groupId: string, path: string) => {
+      const next = await removePathFromGroup(groupId, path);
+      setGroups(next);
+    },
+    [],
   );
 
   const handleDeleteGroup = useCallback(
@@ -285,9 +443,7 @@ function App() {
       ? groups.find((g) => g.id === centerMode.groupId) ?? null
       : null;
 
-  const leftWidth = layout.leftCollapsed
-    ? LEFT_COLLAPSED_W
-    : layout.leftWidth;
+  const leftWidth = layout.leftCollapsed ? LEFT_COLLAPSED_W : layout.leftWidth;
   const rightWidth = layout.rightCollapsed
     ? RIGHT_COLLAPSED_W
     : layout.rightWidth;
@@ -325,12 +481,12 @@ function App() {
   return (
     <div
       className="app-shell"
-        style={
-          {
-            "--left-w": `${leftWidth}px`,
-            "--right-w": `${rightWidth}px`,
-          } as CSSProperties
-        }
+      style={
+        {
+          "--left-w": `${leftWidth}px`,
+          "--right-w": `${rightWidth}px`,
+        } as CSSProperties
+      }
     >
       <LeftSidebar
         collapsed={layout.leftCollapsed}
@@ -342,6 +498,7 @@ function App() {
         selectedGroupId={
           centerMode.kind === "group" ? centerMode.groupId : null
         }
+        missingPaths={missingPaths}
         theme={theme}
         onThemeChange={setTheme}
         onOpen={() => void handleOpen()}
@@ -371,16 +528,35 @@ function App() {
 
       <div className="preview-wrap">
         {loading ? <div className="loading-banner">Loading…</div> : null}
+        {liveNotice ? (
+          <div
+            className={
+              liveNotice.toLowerCase().includes("deleted")
+                ? "live-banner danger"
+                : "live-banner"
+            }
+          >
+            {liveNotice}
+          </div>
+        ) : null}
         {selectedGroup ? (
           <GroupCardsView
+            groupId={selectedGroup.id}
             groupName={selectedGroup.name}
             paths={selectedGroup.paths}
             activePath={activePath}
+            groups={groups}
+            missingPaths={missingPaths}
             onOpen={(path) => void openPath(path, { fromGroup: true })}
             onBack={() => {
               setCenterMode({ kind: "document" });
               setLeftTab("groups");
             }}
+            onRemoveFromGroup={(gid, path) =>
+              void handleRemovePathFromGroup(gid, path)
+            }
+            onAddToGroup={(gid, path) => void handleAddPathToGroup(gid, path)}
+            onCreateGroupWithPath={(path) => void handleCreateGroupWithPath(path)}
           />
         ) : (
           <MarkdownPreview

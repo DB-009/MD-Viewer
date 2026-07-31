@@ -97,6 +97,41 @@
   box-shadow: 0 0 0 1px var(--link);
 }
 
+.group-card.missing {
+  border-color: color-mix(in srgb, var(--danger) 55%, var(--border));
+  background: var(--danger-bg);
+}
+
+.group-card.missing:hover {
+  border-color: var(--danger);
+  background: var(--danger-bg);
+}
+
+.group-card.missing .group-card-name,
+.group-card.missing .group-card-file {
+  color: var(--danger);
+}
+
+.group-card-fallback.missing {
+  color: var(--danger);
+  background: color-mix(in srgb, var(--danger-bg) 70%, var(--bg-code));
+}
+
+.group-card-missing-badge {
+  display: inline-flex;
+  align-self: flex-start;
+  margin-top: 2px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 14%, transparent);
+  border: 1px solid color-mix(in srgb, var(--danger) 35%, transparent);
+}
+
 .group-card-thumb {
   aspect-ratio: 3 / 4;
   max-height: 240px;
