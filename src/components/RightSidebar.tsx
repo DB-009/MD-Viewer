@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
 import { Accordion } from "./Accordion";
 import {
+  ClockIcon,
   FolderIcon,
   ImageIcon,
+  LineBreakIcon,
   LinkIcon,
   PanelRightIcon,
   PinIcon,
@@ -18,6 +20,8 @@ type RightSidebarProps = {
   hasDocument: boolean;
   activePath: string | null;
   pinned: boolean;
+  softBreaks: boolean;
+  isMarkedRecent: boolean;
   groups: FileGroup[];
   membership: FileGroup[];
   linkedDocs: LinkedDocRef[];
@@ -25,6 +29,8 @@ type RightSidebarProps = {
   forceOpenGroups: boolean;
   onToggleCollapse: () => void;
   onTogglePin: () => void;
+  onToggleSoftBreaks: () => void;
+  onMarkRecent: () => void;
   onAddToGroup: (groupId: string) => void;
   onCreateAndAddGroup: () => void;
   onRemoveFromGroup: (groupId: string) => void;
@@ -39,6 +45,8 @@ export function RightSidebar({
   hasDocument,
   activePath,
   pinned,
+  softBreaks,
+  isMarkedRecent,
   groups,
   membership,
   linkedDocs,
@@ -46,6 +54,8 @@ export function RightSidebar({
   forceOpenGroups,
   onToggleCollapse,
   onTogglePin,
+  onToggleSoftBreaks,
+  onMarkRecent,
   onAddToGroup,
   onCreateAndAddGroup,
   onRemoveFromGroup,
@@ -108,6 +118,36 @@ export function RightSidebar({
       ) : (
         <div className="right-body">
           <div className="right-actions">
+
+            <button
+              type="button"
+              className={
+                softBreaks ? "right-action-btn active" : "right-action-btn"
+              }
+              title={
+                softBreaks
+                  ? "This document: single newlines render as line breaks. Click to use standard Markdown."
+                  : "This document: standard Markdown (single newlines become spaces). Click to break on every newline."
+              }
+              aria-pressed={softBreaks}
+              onClick={onToggleSoftBreaks}
+            >
+              <LineBreakIcon />
+              Break on every newline
+            </button>
+
+            <button
+              type="button"
+              className={
+                isMarkedRecent ? "right-action-btn active" : "right-action-btn"
+              }
+              title="Move this document to the top of the Recent list"
+              onClick={onMarkRecent}
+            >
+              <ClockIcon />
+              Mark as recent
+            </button>
+
             <button
               type="button"
               className={pinned ? "right-action-btn active" : "right-action-btn"}

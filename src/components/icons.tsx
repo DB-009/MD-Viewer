@@ -240,3 +240,34 @@ export function DocIcon({ className }: IconProps) {
     </svg>
   );
 }
+
+/** Paragraph with a hard line break — soft-break / newline rendering mode. */
+export function LineBreakIcon({ className }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} aria-hidden="true">
+      <path
+        d="M5 7h14M5 12h8"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.75"
+        strokeLinecap="round"
+      />
+      <path
+        d="M13 12v5.5a2 2 0 0 0 2 2h3.5"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.75"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="m16.5 17.5 2 2 2-2"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.75"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}

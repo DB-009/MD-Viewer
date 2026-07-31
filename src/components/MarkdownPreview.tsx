@@ -7,6 +7,7 @@ import {
   type ImgHTMLAttributes,
 } from "react";
 import ReactMarkdown from "react-markdown";
+import remarkBreaks from "remark-breaks";
 import remarkGfm from "remark-gfm";
 import rehypeHighlight from "rehype-highlight";
 import githubLight from "highlight.js/styles/github.css?url";
@@ -25,6 +26,8 @@ type MarkdownPreviewProps = {
   filePath: string | null;
   error: string | null;
   theme: Theme;
+  /** When true, single newlines render as hard breaks. */
+  softBreaks?: boolean;
   onImagesChange?: (images: DocImageRef[]) => void;
 };
 
@@ -58,10 +61,15 @@ export const MarkdownPreview = forwardRef<
   MarkdownPreviewHandle,
   MarkdownPreviewProps
 >(function MarkdownPreview(
-  { content, filePath, error, theme, onImagesChange },
+  { content, filePath, error, theme, softBreaks = false, onImagesChange },
   ref,
 ) {
   const bodyRef = useRef<HTMLElement>(null);
+
+  const remarkPlugins = useMemo(
+    () => (softBreaks ? [remarkGfm, remarkBreaks] : [remarkGfm]),
+    [softBreaks],
+  );
 
   useEffect(() => {
     let link = document.getElementById("hljs-theme") as HTMLLinkElement | null;
@@ -163,7 +171,7 @@ export const MarkdownPreview = forwardRef<
       {filePath ? <header className="preview-path">{filePath}</header> : null}
       <article className="markdown-body" ref={bodyRef}>
         <ReactMarkdown
-          remarkPlugins={[remarkGfm]}
+          remarkPlugins={remarkPlugins}
           rehypePlugins={[rehypeHighlight]}
           components={components}
           urlTransform={(url) => url}

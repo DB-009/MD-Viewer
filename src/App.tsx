@@ -52,6 +52,10 @@ import {
 } from "./lib/recentStore";
 import { isTauri, tauriMissingMessage } from "./lib/tauriEnv";
 import { applyTheme, getStoredTheme, type Theme } from "./lib/theme";
+import {
+  getSoftBreakPaths,
+  toggleSoftBreakPath,
+} from "./lib/softBreaks";
 import "./App.css";
 
 type CenterMode =
@@ -62,6 +66,7 @@ function App() {
   const [theme, setTheme] = useState<Theme>(() => getStoredTheme());
   const [recentFiles, setRecentFiles] = useState<RecentFile[]>([]);
   const [pinnedPaths, setPinnedPaths] = useState<string[]>([]);
+  const [softBreakPaths, setSoftBreakPaths] = useState<string[]>([]);
   const [groups, setGroups] = useState<FileGroup[]>([]);
   const [activePath, setActivePath] = useState<string | null>(null);
   const [content, setContent] = useState<string | null>(null);
@@ -104,12 +109,14 @@ function App() {
     void Promise.all([
       getRecentFiles(),
       getPinnedPaths(),
+      getSoftBreakPaths(),
       getFileGroups(),
       getLayoutPrefs(),
     ])
-      .then(([files, pins, fileGroups, prefs]) => {
+      .then(([files, pins, softBreaks, fileGroups, prefs]) => {
         setRecentFiles(files);
         setPinnedPaths(pins);
+        setSoftBreakPaths(softBreaks);
         setGroups(fileGroups);
         setLayout(prefs);
       })
@@ -244,7 +251,10 @@ function App() {
   }, []);
 
   const openPath = useCallback(
-    async (path: string, options?: { fromGroup?: boolean }) => {
+    async (
+      path: string,
+      options?: { fromGroup?: boolean; addToRecent?: boolean },
+    ) => {
       setLoading(true);
       setError(null);
       setDocImages([]);
@@ -261,8 +271,10 @@ function App() {
           next.delete(path);
           return next;
         });
-        const updated = await addRecentFile(path);
-        setRecentFiles(updated);
+        if (options?.addToRecent) {
+          const updated = await addRecentFile(path);
+          setRecentFiles(updated);
+        }
         if (options?.fromGroup) {
           setForceOpenGroups(true);
           setLayout((prev) => {
@@ -291,7 +303,7 @@ function App() {
     try {
       const path = await pickMarkdownFile();
       if (path) {
-        await openPath(path);
+        await openPath(path, { addToRecent: true });
       }
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
@@ -320,6 +332,28 @@ function App() {
     setPinnedPaths(next);
   }, [activePath]);
 
+  const handleToggleSoftBreaks = useCallback(async () => {
+    if (!activePath) {
+      return;
+    }
+    const next = await toggleSoftBreakPath(activePath);
+    setSoftBreakPaths(next);
+  }, [activePath]);
+
+  const handleMarkRecent = useCallback(async () => {
+    if (!activePath) {
+      return;
+    }
+    const updated = await addRecentFile(activePath);
+    setRecentFiles(updated);
+  }, [activePath]);
+
+  const softBreaksForActive = Boolean(
+    activePath && softBreakPaths.includes(activePath),
+  );
+  const isMarkedRecent = Boolean(
+    activePath && recentFiles.some((f) => f.path === activePath),
+  );
   const handleCreateGroup = useCallback(async () => {
     const name = window.prompt("Group name");
     if (!name?.trim()) {
@@ -565,6 +599,7 @@ function App() {
             filePath={activePath}
             error={error}
             theme={theme}
+            softBreaks={softBreaksForActive}
             onImagesChange={handleImagesChange}
           />
         )}
@@ -585,6 +620,8 @@ function App() {
         hasDocument={Boolean(activePath && content !== null)}
         activePath={activePath}
         pinned={activePath ? pinnedPaths.includes(activePath) : false}
+        softBreaks={softBreaksForActive}
+        isMarkedRecent={isMarkedRecent}
         groups={groups}
         membership={membership}
         linkedDocs={linkedDocs}
@@ -597,6 +634,8 @@ function App() {
           })
         }
         onTogglePin={() => void handleTogglePin()}
+        onToggleSoftBreaks={() => void handleToggleSoftBreaks()}
+        onMarkRecent={() => void handleMarkRecent()}
         onAddToGroup={(id) => void handleAddToGroup(id)}
         onCreateAndAddGroup={() => void handleCreateAndAddGroup()}
         onRemoveFromGroup={(id) => void handleRemoveFromGroup(id)}
