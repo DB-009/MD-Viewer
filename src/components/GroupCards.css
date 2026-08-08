@@ -2,8 +2,11 @@
   display: flex;
   flex-direction: column;
   height: 100%;
+  min-height: 0;
   overflow: hidden;
   background: var(--bg-preview);
+  container-type: inline-size;
+  container-name: group-cards;
 }
 
 .group-cards-header {
@@ -57,27 +60,87 @@
 }
 
 .group-cards-grid {
-  flex: 1;
+  /*
+   * Explicit tile size — not content-sized, not stretch-to-fit.
+   * auto-fill places as many fixed-width columns as the center pane allows.
+   */
+  --card-width: 180px;
+  --card-thumb-height: 240px;
+  --card-meta-height: 70px;
+  --card-height: calc(var(--card-thumb-height) + var(--card-meta-height));
+  --card-gap: 18px;
+  --card-padding: 18px;
+
+  flex: 1 1 auto;
   min-height: 0;
-  overflow: auto;
-  padding: 20px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding: var(--card-padding);
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-  gap: 18px;
+  grid-template-columns: repeat(auto-fill, var(--card-width));
+  grid-auto-rows: var(--card-height);
+  gap: var(--card-gap);
   align-content: start;
+  justify-content: start;
+}
+
+/* Scale tile size with the center pane (sidebar drag changes this). */
+@container group-cards (min-width: 560px) {
+  .group-cards-grid {
+    --card-width: 190px;
+    --card-thumb-height: 253px;
+    --card-gap: 18px;
+  }
+}
+
+@container group-cards (min-width: 780px) {
+  .group-cards-grid {
+    --card-width: 210px;
+    --card-thumb-height: 280px;
+    --card-meta-height: 72px;
+    --card-gap: 20px;
+    --card-padding: 20px;
+  }
+}
+
+@container group-cards (min-width: 1040px) {
+  .group-cards-grid {
+    --card-width: 230px;
+    --card-thumb-height: 307px;
+    --card-gap: 22px;
+    --card-padding: 22px;
+  }
+}
+
+@container group-cards (min-width: 1280px) {
+  .group-cards-grid {
+    --card-width: 248px;
+    --card-thumb-height: 331px;
+    --card-gap: 24px;
+    --card-padding: 24px;
+  }
 }
 
 .group-card {
   appearance: none;
+  box-sizing: border-box;
+  width: var(--card-width);
+  height: var(--card-height);
+  min-width: var(--card-width);
+  min-height: var(--card-height);
+  max-width: var(--card-width);
+  max-height: var(--card-height);
   border: 1px solid var(--border);
   background: var(--bg-button);
   border-radius: 10px;
   padding: 0;
+  margin: 0;
   overflow: hidden;
   cursor: pointer;
   text-align: left;
   display: flex;
   flex-direction: column;
+  flex-shrink: 0;
   transition:
     border-color 120ms ease,
     background 120ms ease,
@@ -133,10 +196,130 @@
 }
 
 .group-card-thumb {
-  aspect-ratio: 3 / 4;
-  max-height: 240px;
-  background: var(--bg-code);
+  position: relative;
+  width: 100%;
+  height: var(--card-thumb-height);
+  min-height: var(--card-thumb-height);
+  max-height: var(--card-thumb-height);
+  flex: 0 0 var(--card-thumb-height);
+  background: #010409;
   overflow: hidden;
+}
+
+.group-card-thumb > * {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+}
+
+.group-card.pending {
+  cursor: progress;
+}
+
+.group-card.pending:hover {
+  transform: none;
+  box-shadow: none;
+}
+
+/* Mimics DocPagePreview sheet while content is loading / waiting to mount */
+.group-card-doc-skeleton {
+  display: flex;
+  flex-direction: column;
+  background: #010409;
+  overflow: hidden;
+}
+
+.group-card-doc-skeleton-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  height: 100%;
+  padding: 16px 14px 20px;
+  box-sizing: border-box;
+  background: #0d1117;
+  border: 1px solid color-mix(in srgb, var(--border) 80%, #000);
+  border-bottom: 0;
+  border-radius: 3px 3px 0 0;
+  overflow: hidden;
+}
+
+.group-card-doc-skeleton-sheet span {
+  display: block;
+  flex: 0 0 auto;
+  border-radius: 3px;
+  background: color-mix(in srgb, #8b949e 28%, #0d1117);
+  animation: group-card-pulse 1.25s ease-in-out infinite;
+}
+
+.group-card-doc-skeleton-sheet .sk-title {
+  width: 78%;
+  height: 14px;
+  margin-bottom: 2px;
+  background: color-mix(in srgb, #e6edf3 22%, #0d1117);
+}
+
+.group-card-doc-skeleton-sheet .sk-rule {
+  width: 100%;
+  height: 1px;
+  margin: 2px 0 6px;
+  border-radius: 0;
+  background: color-mix(in srgb, #30363d 90%, #0d1117);
+  animation: none;
+}
+
+.group-card-doc-skeleton-sheet .sk-line {
+  width: 100%;
+  height: 7px;
+}
+
+.group-card-doc-skeleton-sheet .sk-line.med {
+  width: 82%;
+}
+
+.group-card-doc-skeleton-sheet .sk-line.short {
+  width: 58%;
+  margin-bottom: 6px;
+}
+
+.group-card-doc-skeleton-sheet .sk-line:nth-child(3) {
+  animation-delay: 0.05s;
+}
+.group-card-doc-skeleton-sheet .sk-line:nth-child(4) {
+  animation-delay: 0.1s;
+}
+.group-card-doc-skeleton-sheet .sk-line:nth-child(5) {
+  animation-delay: 0.15s;
+}
+.group-card-doc-skeleton-sheet .sk-line:nth-child(6) {
+  animation-delay: 0.2s;
+}
+.group-card-doc-skeleton-sheet .sk-line:nth-child(7) {
+  animation-delay: 0.25s;
+}
+.group-card-doc-skeleton-sheet .sk-line:nth-child(8) {
+  animation-delay: 0.3s;
+}
+.group-card-doc-skeleton-sheet .sk-line:nth-child(9) {
+  animation-delay: 0.35s;
+}
+.group-card-doc-skeleton-sheet .sk-line:nth-child(10) {
+  animation-delay: 0.4s;
+}
+.group-card-doc-skeleton-sheet .sk-line:nth-child(11) {
+  animation-delay: 0.45s;
+}
+
+@keyframes group-card-pulse {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
+  }
 }
 
 .group-card-fallback {
@@ -147,8 +330,6 @@
   gap: 8px;
   padding: 12px;
   color: var(--text-muted);
-  width: 100%;
-  height: 100%;
   background: var(--bg-code);
 }
 
@@ -166,12 +347,20 @@
 }
 
 .group-card-meta {
+  box-sizing: border-box;
+  width: 100%;
+  height: var(--card-meta-height);
+  min-height: var(--card-meta-height);
+  max-height: var(--card-meta-height);
+  flex: 0 0 var(--card-meta-height);
   display: flex;
   flex-direction: column;
+  justify-content: center;
   gap: 4px;
-  padding: 10px 12px 12px;
+  padding: 8px 12px;
   border-top: 1px solid var(--border-soft);
   background: var(--bg-button);
+  overflow: hidden;
 }
 
 .group-card-name {
@@ -191,6 +380,9 @@
   min-width: 0;
   font-size: 11px;
   color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .group-card-file-icon {
@@ -198,10 +390,4 @@
   height: 13px;
   flex-shrink: 0;
   color: var(--link);
-}
-
-.group-card-file {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }

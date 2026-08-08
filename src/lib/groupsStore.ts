@@ -70,13 +70,32 @@ export async function addPathToGroup(
   groupId: string,
   path: string,
 ): Promise<FileGroup[]> {
+  return addPathsToGroup(groupId, [path]);
+}
+
+export async function addPathsToGroup(
+  groupId: string,
+  paths: string[],
+): Promise<FileGroup[]> {
+  if (paths.length === 0) {
+    return getFileGroups();
+  }
   const groups = await getFileGroups();
   return saveGroups(
-    groups.map((g) =>
-      g.id === groupId && !g.paths.includes(path)
-        ? { ...g, paths: [...g.paths, path] }
-        : g,
-    ),
+    groups.map((g) => {
+      if (g.id !== groupId) {
+        return g;
+      }
+      const next = [...g.paths];
+      const existing = new Set(g.paths);
+      for (const path of paths) {
+        if (!existing.has(path)) {
+          existing.add(path);
+          next.push(path);
+        }
+      }
+      return { ...g, paths: next };
+    }),
   );
 }
 

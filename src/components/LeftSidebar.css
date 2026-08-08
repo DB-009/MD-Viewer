@@ -134,6 +134,12 @@
   height: 16px;
 }
 
+.open-button-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
 .open-button {
   appearance: none;
   border: 1px solid var(--border-button);

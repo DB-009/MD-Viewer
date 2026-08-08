@@ -1,0 +1,187 @@
+import { useEffect, useId, useState } from "react";
+import { createPortal } from "react-dom";
+import type { FileGroup } from "../lib/groupsStore";
+import type { WorkspaceScanResult } from "../lib/workspaceScan";
+import { fileNameFromPath } from "../lib/openMarkdown";
+import "./WorkspaceImportModal.css";
+
+type Mode = "new" | "existing";
+
+type WorkspaceImportModalProps = {
+  open: boolean;
+  scan: WorkspaceScanResult | null;
+  groups: FileGroup[];
+  busy?: boolean;
+  onCancel: () => void;
+  onConfirm: (choice: { mode: "new"; name: string } | { mode: "existing"; groupId: string }) => void;
+};
+
+export function WorkspaceImportModal({
+  open,
+  scan,
+  groups,
+  busy = false,
+  onCancel,
+  onConfirm,
+}: WorkspaceImportModalProps) {
+  const titleId = useId();
+  const [mode, setMode] = useState<Mode>("new");
+  const [newName, setNewName] = useState("");
+  const [groupId, setGroupId] = useState("");
+
+  useEffect(() => {
+    if (!open || !scan) {
+      return;
+    }
+    setMode("new");
+    setNewName(scan.workspaceName);
+    setGroupId(groups[0]?.id ?? "");
+  }, [open, scan, groups]);
+
+  useEffect(() => {
+    if (!open) {
+      return;
+    }
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && !busy) {
+        onCancel();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open, busy, onCancel]);
+
+  if (!open || !scan) {
+    return null;
+  }
+
+  const canSubmit =
+    !busy &&
+    scan.markdownPaths.length > 0 &&
+    (mode === "new" ? newName.trim().length > 0 : Boolean(groupId));
+
+  const previewPaths = scan.markdownPaths.slice(0, 8);
+
+  return createPortal(
+    <div
+      className="workspace-modal-backdrop"
+      role="presentation"
+      onMouseDown={() => {
+        if (!busy) {
+          onCancel();
+        }
+      }}
+    >
+      <div
+        className="workspace-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        onMouseDown={(event) => event.stopPropagation()}
+      >
+        <h2 id={titleId}>Import workspace files</h2>
+        <p className="workspace-modal-summary">
+          Found <strong>{scan.markdownPaths.length}</strong> markdown file
+          {scan.markdownPaths.length === 1 ? "" : "s"} across{" "}
+          <strong>{scan.rootFolders.length}</strong> folder
+          {scan.rootFolders.length === 1 ? "" : "s"} in{" "}
+          <strong>{scan.workspaceName}</strong>.
+        </p>
+
+        {scan.markdownPaths.length === 0 ? (
+          <p className="workspace-modal-empty">No markdown files were found.</p>
+        ) : (
+          <ul className="workspace-modal-preview">
+            {previewPaths.map((path) => (
+              <li key={path} title={path}>
+                {fileNameFromPath(path)}
+              </li>
+            ))}
+            {scan.markdownPaths.length > previewPaths.length ? (
+              <li className="workspace-modal-more">
+                +{scan.markdownPaths.length - previewPaths.length} more
+              </li>
+            ) : null}
+          </ul>
+        )}
+
+        <fieldset className="workspace-modal-choice" disabled={busy || scan.markdownPaths.length === 0}>
+          <legend>Add files to</legend>
+          <label className="workspace-modal-option">
+            <input
+              type="radio"
+              name="workspace-import-mode"
+              checked={mode === "new"}
+              onChange={() => setMode("new")}
+            />
+            <span>Create new group</span>
+          </label>
+          {mode === "new" ? (
+            <input
+              type="text"
+              className="workspace-modal-input"
+              value={newName}
+              onChange={(event) => setNewName(event.target.value)}
+              placeholder="Group name"
+              autoFocus
+            />
+          ) : null}
+
+          <label className="workspace-modal-option">
+            <input
+              type="radio"
+              name="workspace-import-mode"
+              checked={mode === "existing"}
+              onChange={() => setMode("existing")}
+              disabled={groups.length === 0}
+            />
+            <span>Existing group</span>
+          </label>
+          {mode === "existing" ? (
+            groups.length === 0 ? (
+              <p className="workspace-modal-hint">No groups yet — create a new one.</p>
+            ) : (
+              <select
+                className="workspace-modal-select"
+                value={groupId}
+                onChange={(event) => setGroupId(event.target.value)}
+              >
+                {groups.map((group) => (
+                  <option key={group.id} value={group.id}>
+                    {group.name} ({group.paths.length})
+                  </option>
+                ))}
+              </select>
+            )
+          ) : null}
+        </fieldset>
+
+        <div className="workspace-modal-actions">
+          <button
+            type="button"
+            className="workspace-modal-cancel"
+            onClick={onCancel}
+            disabled={busy}
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            className="workspace-modal-confirm"
+            disabled={!canSubmit}
+            onClick={() => {
+              if (mode === "new") {
+                onConfirm({ mode: "new", name: newName.trim() });
+              } else if (groupId) {
+                onConfirm({ mode: "existing", groupId });
+              }
+            }}
+          >
+            {busy ? "Importing…" : "Add to group"}
+          </button>
+        </div>
+      </div>
+    </div>,
+    document.body,
+  );
+}

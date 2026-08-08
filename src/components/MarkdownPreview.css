@@ -6,16 +6,47 @@
   background: var(--bg-preview);
 }
 
-.preview-path {
+.preview-bar {
   flex-shrink: 0;
-  padding: 10px 24px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 8px 16px;
   border-bottom: 1px solid var(--border-soft);
+  background: var(--bg-path);
+}
+
+.preview-back-group {
+  appearance: none;
+  flex-shrink: 0;
+  border: 1px solid var(--border-button);
+  background: var(--bg-button);
+  color: var(--text);
+  border-radius: 8px;
+  padding: 6px 10px;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 600;
+  max-width: 40%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.preview-back-group:hover {
+  background: var(--bg-button-hover);
+  border-color: var(--border-button-hover);
+}
+
+.preview-path {
+  min-width: 0;
+  flex: 1;
   font-size: 12px;
   color: var(--text-muted);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  background: var(--bg-path);
 }
 
 .preview-empty {

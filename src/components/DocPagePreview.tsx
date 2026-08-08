@@ -1,5 +1,5 @@
 import {
-  useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -48,22 +48,28 @@ function PreviewImage({
 
 export function DocPagePreview({ content, filePath }: DocPagePreviewProps) {
   const frameRef = useRef<HTMLDivElement>(null);
-  const [scale, setScale] = useState(0.22);
+  const [scale, setScale] = useState<number | null>(null);
   const pageContent = useMemo(() => firstPageMarkdown(content), [content]);
 
-  useEffect(() => {
+  // Measure before paint so we never flash the default undersized scale.
+  useLayoutEffect(() => {
     const el = frameRef.current;
     if (!el) {
       return;
     }
-    const update = () => {
-      const width = el.clientWidth;
+
+    const update = (width: number) => {
       if (width > 0) {
         setScale(width / PAGE_WIDTH);
       }
     };
-    update();
-    const observer = new ResizeObserver(update);
+
+    update(el.clientWidth);
+
+    const observer = new ResizeObserver((entries) => {
+      const next = entries[0]?.contentRect.width ?? el.clientWidth;
+      update(next);
+    });
     observer.observe(el);
     return () => observer.disconnect();
   }, []);
@@ -78,15 +84,28 @@ export function DocPagePreview({ content, filePath }: DocPagePreviewProps) {
     [filePath],
   );
 
+  const ready = scale != null;
+
   return (
-    <div className="doc-page-frame" ref={frameRef} aria-hidden="true">
+    <div
+      className={ready ? "doc-page-frame" : "doc-page-frame is-measuring"}
+      ref={frameRef}
+      aria-hidden="true"
+    >
       <div className="doc-page-sheet">
         <div
           className="doc-page-scale"
-          style={{
-            width: PAGE_WIDTH,
-            transform: `scale(${scale})`,
-          }}
+          style={
+            ready
+              ? {
+                  width: PAGE_WIDTH,
+                  transform: `scale(${scale})`,
+                }
+              : {
+                  width: PAGE_WIDTH,
+                  visibility: "hidden",
+                }
+          }
         >
           <div className="doc-page-body">
             <ReactMarkdown

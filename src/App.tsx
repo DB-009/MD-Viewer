@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { GroupCardsView } from "./components/GroupCards";
 import { LeftSidebar, type LeftTab } from "./components/LeftSidebar";
+import { LoadingOverlay } from "./components/LoadingOverlay";
 import {
   MarkdownPreview,
   type MarkdownPreviewHandle,
 } from "./components/MarkdownPreview";
 import { ResizeHandle } from "./components/ResizeHandle";
 import { RightSidebar } from "./components/RightSidebar";
+import { WorkspaceImportModal } from "./components/WorkspaceImportModal";
 import {
   findMissingPaths,
   isModifyWatchEvent,
@@ -15,6 +17,7 @@ import {
 } from "./lib/fileStatus";
 import {
   addPathToGroup,
+  addPathsToGroup,
   createFileGroup,
   deleteFileGroup,
   getFileGroups,
@@ -34,6 +37,12 @@ import {
   type LayoutPrefs,
 } from "./lib/layoutStore";
 import { fileNameFromPath, pickMarkdownFile, readMarkdown } from "./lib/openMarkdown";
+import { warmPreviewCache } from "./lib/previewCache";
+import {
+  pickWorkspaceFile,
+  scanWorkspaceMarkdown,
+  type WorkspaceScanResult,
+} from "./lib/workspaceScan";
 import {
   extractDocImages,
   extractLinkedDocs,
@@ -62,6 +71,19 @@ type CenterMode =
   | { kind: "document" }
   | { kind: "group"; groupId: string };
 
+type LoadingState =
+  | { active: false }
+  | {
+      active: true;
+      label: string;
+      detail?: string;
+      current?: number;
+      total?: number;
+      countLabel?: string;
+    };
+
+const LOADING_IDLE: LoadingState = { active: false };
+
 function App() {
   const [theme, setTheme] = useState<Theme>(() => getStoredTheme());
   const [recentFiles, setRecentFiles] = useState<RecentFile[]>([]);
@@ -71,10 +93,14 @@ function App() {
   const [activePath, setActivePath] = useState<string | null>(null);
   const [content, setContent] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState<LoadingState>(LOADING_IDLE);
   const [leftTab, setLeftTab] = useState<LeftTab>("recent");
   const [centerMode, setCenterMode] = useState<CenterMode>({ kind: "document" });
+  /** Group the current document was opened from — enables "Back to group" in the preview bar. */
+  const [sourceGroupId, setSourceGroupId] = useState<string | null>(null);
   const [forceOpenGroups, setForceOpenGroups] = useState(false);
+  const [workspaceScan, setWorkspaceScan] = useState<WorkspaceScanResult | null>(null);
+  const [workspaceImportBusy, setWorkspaceImportBusy] = useState(false);
   const [docImages, setDocImages] = useState<DocImageRef[]>([]);
   const [missingPaths, setMissingPaths] = useState<Set<string>>(() => new Set());
   const [liveNotice, setLiveNotice] = useState<string | null>(null);
@@ -106,6 +132,7 @@ function App() {
       setError(tauriMissingMessage());
       return;
     }
+    warmPreviewCache();
     void Promise.all([
       getRecentFiles(),
       getPinnedPaths(),
@@ -253,12 +280,13 @@ function App() {
   const openPath = useCallback(
     async (
       path: string,
-      options?: { fromGroup?: boolean; addToRecent?: boolean },
+      options?: { fromGroupId?: string; addToRecent?: boolean },
     ) => {
-      setLoading(true);
+      setLoading({ active: true, label: "Opening file…" });
       setError(null);
       setDocImages([]);
       setCenterMode({ kind: "document" });
+      setSourceGroupId(options?.fromGroupId ?? null);
       try {
         const text = await readMarkdown(path);
         setContent(text);
@@ -275,7 +303,7 @@ function App() {
           const updated = await addRecentFile(path);
           setRecentFiles(updated);
         }
-        if (options?.fromGroup) {
+        if (options?.fromGroupId) {
           setForceOpenGroups(true);
           setLayout((prev) => {
             if (prev.rightCollapsed) {
@@ -293,7 +321,7 @@ function App() {
         setActivePath(path);
         setMissingPaths((prev) => new Set(prev).add(path));
       } finally {
-        setLoading(false);
+        setLoading(LOADING_IDLE);
       }
     },
     [],
@@ -310,6 +338,105 @@ function App() {
       setError(message);
     }
   }, [openPath]);
+
+  const handleOpenWorkspace = useCallback(async () => {
+    try {
+      setError(null);
+      const path = await pickWorkspaceFile();
+      if (!path) {
+        return;
+      }
+      setLoading({
+        active: true,
+        label: "Scanning workspace…",
+        detail: "Preparing folders…",
+        current: 0,
+        total: 1,
+        countLabel: "folders",
+      });
+      const scan = await scanWorkspaceMarkdown(path, {
+        onProgress: ({
+          current,
+          total,
+          folderName,
+          folderFound,
+          totalFound,
+        }) => {
+          const overall = totalFound ?? 0;
+          const inFolder = folderFound ?? 0;
+          const detail = folderName
+            ? `${folderName} — ${inFolder} file${inFolder === 1 ? "" : "s"} here · ${overall} total`
+            : `Found ${overall} markdown file${overall === 1 ? "" : "s"}`;
+          setLoading({
+            active: true,
+            label: "Scanning workspace…",
+            detail,
+            current,
+            total,
+            countLabel: "folders",
+          });
+        },
+      });
+      setWorkspaceScan(scan);
+      setLeftTab("groups");
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      setError(message);
+    } finally {
+      setLoading(LOADING_IDLE);
+    }
+  }, []);
+
+  const handleCancelWorkspaceImport = useCallback(() => {
+    if (workspaceImportBusy) {
+      return;
+    }
+    setWorkspaceScan(null);
+  }, [workspaceImportBusy]);
+
+  const handleConfirmWorkspaceImport = useCallback(
+    async (
+      choice:
+        | { mode: "new"; name: string }
+        | { mode: "existing"; groupId: string },
+    ) => {
+      if (!workspaceScan || workspaceScan.markdownPaths.length === 0) {
+        return;
+      }
+      setWorkspaceImportBusy(true);
+      setLoading({ active: true, label: "Adding files to group…" });
+      try {
+        let next: FileGroup[];
+        let groupId: string;
+        if (choice.mode === "new") {
+          next = await createFileGroup(
+            choice.name,
+            workspaceScan.markdownPaths,
+          );
+          groupId = next[0]?.id ?? "";
+        } else {
+          next = await addPathsToGroup(
+            choice.groupId,
+            workspaceScan.markdownPaths,
+          );
+          groupId = choice.groupId;
+        }
+        setGroups(next);
+        setWorkspaceScan(null);
+        setLeftTab("groups");
+        if (groupId) {
+          setCenterMode({ kind: "group", groupId });
+        }
+      } catch (err) {
+        const message = err instanceof Error ? err.message : String(err);
+        setError(message);
+      } finally {
+        setWorkspaceImportBusy(false);
+        setLoading(LOADING_IDLE);
+      }
+    },
+    [workspaceScan],
+  );
 
   const handleRemove = useCallback(
     async (path: string) => {
@@ -434,11 +561,14 @@ function App() {
       }
       const next = await deleteFileGroup(groupId);
       setGroups(next);
+      if (sourceGroupId === groupId) {
+        setSourceGroupId(null);
+      }
       if (centerMode.kind === "group" && centerMode.groupId === groupId) {
         setCenterMode({ kind: "document" });
       }
     },
-    [groups, centerMode],
+    [groups, centerMode, sourceGroupId],
   );
 
   const handleSelectGroup = useCallback((groupId: string) => {
@@ -475,6 +605,10 @@ function App() {
   const selectedGroup =
     centerMode.kind === "group"
       ? groups.find((g) => g.id === centerMode.groupId) ?? null
+      : null;
+  const sourceGroup =
+    sourceGroupId != null
+      ? groups.find((g) => g.id === sourceGroupId) ?? null
       : null;
 
   const leftWidth = layout.leftCollapsed ? LEFT_COLLAPSED_W : layout.leftWidth;
@@ -536,6 +670,7 @@ function App() {
         theme={theme}
         onThemeChange={setTheme}
         onOpen={() => void handleOpen()}
+        onOpenWorkspace={() => void handleOpenWorkspace()}
         onSelect={(path) => void openPath(path)}
         onRemove={(path) => void handleRemove(path)}
         onTabChange={setLeftTab}
@@ -561,7 +696,14 @@ function App() {
       )}
 
       <div className="preview-wrap">
-        {loading ? <div className="loading-banner">Loading…</div> : null}
+        <LoadingOverlay
+          active={loading.active}
+          label={loading.active ? loading.label : ""}
+          detail={loading.active ? loading.detail : undefined}
+          current={loading.active ? loading.current : undefined}
+          total={loading.active ? loading.total : undefined}
+          countLabel={loading.active ? loading.countLabel : undefined}
+        />
         {liveNotice ? (
           <div
             className={
@@ -581,7 +723,9 @@ function App() {
             activePath={activePath}
             groups={groups}
             missingPaths={missingPaths}
-            onOpen={(path) => void openPath(path, { fromGroup: true })}
+            onOpen={(path) =>
+              void openPath(path, { fromGroupId: selectedGroup.id })
+            }
             onBack={() => {
               setCenterMode({ kind: "document" });
               setLeftTab("groups");
@@ -601,6 +745,20 @@ function App() {
             theme={theme}
             softBreaks={softBreaksForActive}
             onImagesChange={handleImagesChange}
+            backToGroup={
+              sourceGroup
+                ? {
+                    groupName: sourceGroup.name,
+                    onBack: () => {
+                      setCenterMode({
+                        kind: "group",
+                        groupId: sourceGroup.id,
+                      });
+                      setLeftTab("groups");
+                    },
+                  }
+                : null
+            }
           />
         )}
       </div>
@@ -643,6 +801,15 @@ function App() {
         onScrollToImage={(index) => previewRef.current?.scrollToImage(index)}
         onOpenGroup={handleSelectGroup}
         onForceOpenGroupsConsumed={() => setForceOpenGroups(false)}
+      />
+
+      <WorkspaceImportModal
+        open={Boolean(workspaceScan)}
+        scan={workspaceScan}
+        groups={groups}
+        busy={workspaceImportBusy}
+        onCancel={handleCancelWorkspaceImport}
+        onConfirm={(choice) => void handleConfirmWorkspaceImport(choice)}
       />
     </div>
   );

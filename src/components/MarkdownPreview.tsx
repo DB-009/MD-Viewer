@@ -21,6 +21,11 @@ export type MarkdownPreviewHandle = {
   scrollToImage: (index: number) => void;
 };
 
+type BackToGroup = {
+  groupName: string;
+  onBack: () => void;
+};
+
 type MarkdownPreviewProps = {
   content: string | null;
   filePath: string | null;
@@ -29,6 +34,8 @@ type MarkdownPreviewProps = {
   /** When true, single newlines render as hard breaks. */
   softBreaks?: boolean;
   onImagesChange?: (images: DocImageRef[]) => void;
+  /** Shown when the document was opened from a file group. */
+  backToGroup?: BackToGroup | null;
 };
 
 function MarkdownImage({
@@ -61,7 +68,15 @@ export const MarkdownPreview = forwardRef<
   MarkdownPreviewHandle,
   MarkdownPreviewProps
 >(function MarkdownPreview(
-  { content, filePath, error, theme, softBreaks = false, onImagesChange },
+  {
+    content,
+    filePath,
+    error,
+    theme,
+    softBreaks = false,
+    onImagesChange,
+    backToGroup = null,
+  },
   ref,
 ) {
   const bodyRef = useRef<HTMLElement>(null);
@@ -145,6 +160,23 @@ export const MarkdownPreview = forwardRef<
   if (error) {
     return (
       <section className="preview pane">
+        {backToGroup ? (
+          <header className="preview-bar">
+            <button
+              type="button"
+              className="preview-back-group"
+              onClick={backToGroup.onBack}
+              title={`Back to ${backToGroup.groupName}`}
+            >
+              ← {backToGroup.groupName}
+            </button>
+            {filePath ? (
+              <span className="preview-path" title={filePath}>
+                {filePath}
+              </span>
+            ) : null}
+          </header>
+        ) : null}
         <div className="preview-empty error">
           <p>Could not open file</p>
           <p className="preview-hint">{error}</p>
@@ -168,7 +200,25 @@ export const MarkdownPreview = forwardRef<
 
   return (
     <section className="preview pane">
-      {filePath ? <header className="preview-path">{filePath}</header> : null}
+      {filePath || backToGroup ? (
+        <header className="preview-bar">
+          {backToGroup ? (
+            <button
+              type="button"
+              className="preview-back-group"
+              onClick={backToGroup.onBack}
+              title={`Back to ${backToGroup.groupName}`}
+            >
+              ← {backToGroup.groupName}
+            </button>
+          ) : null}
+          {filePath ? (
+            <span className="preview-path" title={filePath}>
+              {filePath}
+            </span>
+          ) : null}
+        </header>
+      ) : null}
       <article className="markdown-body" ref={bodyRef}>
         <ReactMarkdown
           remarkPlugins={remarkPlugins}

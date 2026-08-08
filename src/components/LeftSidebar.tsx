@@ -31,6 +31,7 @@ type LeftSidebarProps = {
   theme: Theme;
   onThemeChange: (theme: Theme) => void;
   onOpen: () => void;
+  onOpenWorkspace: () => void;
   onSelect: (path: string) => void;
   onRemove: (path: string) => void;
   onTabChange: (tab: LeftTab) => void;
@@ -99,6 +100,7 @@ export function LeftSidebar({
   theme,
   onThemeChange,
   onOpen,
+  onOpenWorkspace,
   onSelect,
   onRemove,
   onTabChange,
@@ -151,11 +153,20 @@ export function LeftSidebar({
         <button
           type="button"
           className="icon-rail-btn"
-          aria-label="Open file"
-          data-tooltip="Open file"
+          aria-label="Open MD file"
+          data-tooltip="Open MD file"
           onClick={onOpen}
         >
           <NewFileIcon />
+        </button>
+        <button
+          type="button"
+          className="icon-rail-btn"
+          aria-label="Open workspace file"
+          data-tooltip="Open workspace file"
+          onClick={onOpenWorkspace}
+        >
+          <FolderIcon />
         </button>
 
         <div className="left-rail-stack">
@@ -252,10 +263,20 @@ export function LeftSidebar({
         </div>
         <div className="sidebar-controls">
           <ThemeToggle theme={theme} onChange={onThemeChange} />
-          <button type="button" className="open-button" onClick={onOpen}>
-            <NewFileIcon />
-            Open…
-          </button>
+          <div className="open-button-stack">
+            <button type="button" className="open-button" onClick={onOpen}>
+              <NewFileIcon />
+              Open MD file
+            </button>
+            <button
+              type="button"
+              className="open-button"
+              onClick={onOpenWorkspace}
+            >
+              <FolderIcon />
+              Open Workspace file
+            </button>
+          </div>
         </div>
       </div>
 

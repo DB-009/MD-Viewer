@@ -136,18 +136,6 @@ button {
   flex-shrink: 0;
 }
 
-.loading-banner {
-  position: absolute;
-  top: 12px;
-  right: 16px;
-  z-index: 2;
-  padding: 4px 10px;
-  border-radius: 6px;
-  background: var(--bg-loading);
-  color: var(--text-subtle);
-  font-size: 12px;
-}
-
 .live-banner {
   position: absolute;
   top: 12px;
