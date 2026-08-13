@@ -94,9 +94,14 @@
   text-align: left;
 }
 
-.right-action-btn:hover {
+.right-action-btn:hover:not(:disabled) {
   background: var(--bg-button-hover);
   border-color: var(--border-button-hover);
+}
+
+.right-action-btn:disabled {
+  opacity: 0.55;
+  cursor: default;
 }
 
 .right-action-btn.active {

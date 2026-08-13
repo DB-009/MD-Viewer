@@ -56,11 +56,7 @@ function joinPaths(baseDir: string, relative: string): string {
   return stack.join(sep);
 }
 
-/** Resolve a markdown image src to something the webview can load. */
-export function resolveImageSrc(
-  src: string | undefined,
-  markdownFilePath: string | null,
-): string {
+function normalizeImageSrc(src: string | undefined): string {
   if (!src) {
     return "";
   }
@@ -88,6 +84,47 @@ export function resolveImageSrc(
     // keep original if malformed % sequences
   }
 
+  return trimmed;
+}
+
+/**
+ * Resolve a markdown image src to a filesystem path, remote URL, or data URL
+ * suitable for reading bytes (PDF export, etc.).
+ */
+export function resolveImageFilePath(
+  src: string | undefined,
+  markdownFilePath: string | null,
+): string {
+  const trimmed = normalizeImageSrc(src);
+  if (!trimmed) {
+    return "";
+  }
+
+  if (isRemoteOrEmbedded(trimmed)) {
+    return trimmed;
+  }
+
+  if (/^file:/i.test(trimmed)) {
+    return fileUrlToPath(trimmed);
+  }
+
+  if (isAbsoluteLocalPath(trimmed)) {
+    return trimmed;
+  }
+
+  if (!markdownFilePath) {
+    return trimmed;
+  }
+
+  return joinPaths(parentDir(markdownFilePath), trimmed);
+}
+
+/** Resolve a markdown image src to something the webview can load. */
+export function resolveImageSrc(
+  src: string | undefined,
+  markdownFilePath: string | null,
+): string {
+  const trimmed = normalizeImageSrc(src);
   if (!trimmed) {
     return "";
   }
@@ -100,15 +137,13 @@ export function resolveImageSrc(
     return trimmed;
   }
 
-  let absolutePath = trimmed;
+  const absolutePath = resolveImageFilePath(trimmed, markdownFilePath);
+  if (!absolutePath) {
+    return trimmed;
+  }
 
-  if (/^file:/i.test(trimmed)) {
-    absolutePath = fileUrlToPath(trimmed);
-  } else if (!isAbsoluteLocalPath(trimmed)) {
-    if (!markdownFilePath) {
-      return trimmed;
-    }
-    absolutePath = joinPaths(parentDir(markdownFilePath), trimmed);
+  if (isRemoteOrEmbedded(absolutePath)) {
+    return absolutePath;
   }
 
   try {

@@ -241,6 +241,45 @@ export function DocIcon({ className }: IconProps) {
   );
 }
 
+/** Printer — system print / Save as PDF. */
+export function PrintIcon({ className }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} aria-hidden="true">
+      <path
+        d="M7.5 9V4.5h9V9"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.75"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M7.5 15.5H5.5A2 2 0 0 1 3.5 13.5v-3A2 2 0 0 1 5.5 8.5h13a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H16.5"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.75"
+        strokeLinejoin="round"
+      />
+      <rect
+        x="7.5"
+        y="14.5"
+        width="9"
+        height="5"
+        rx="1"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.75"
+      />
+      <path
+        d="M17.5 11.25h.01"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2.5"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
 /** Paragraph with a hard line break — soft-break / newline rendering mode. */
 export function LineBreakIcon({ className }: IconProps) {
   return (

@@ -1,0 +1,4 @@
+[[permission]]
+identifier = "allow-print-webview-to-pdf"
+description = "Allows saving the rendered markdown preview to a PDF via WebView2"
+commands.allow = ["print_webview_to_pdf"]

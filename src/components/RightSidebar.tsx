@@ -9,6 +9,7 @@ import {
   PanelRightIcon,
   PinIcon,
   PlusIcon,
+  PrintIcon,
 } from "./icons";
 import { fileNameFromPath } from "../lib/openMarkdown";
 import type { FileGroup } from "../lib/groupsStore";
@@ -38,6 +39,8 @@ type RightSidebarProps = {
   onScrollToImage: (index: number) => void;
   onOpenGroup: (groupId: string) => void;
   onForceOpenGroupsConsumed: () => void;
+  exportingPdf: boolean;
+  onExportPdf: () => void;
 };
 
 export function RightSidebar({
@@ -63,6 +66,8 @@ export function RightSidebar({
   onScrollToImage,
   onOpenGroup,
   onForceOpenGroupsConsumed,
+  exportingPdf,
+  onExportPdf,
 }: RightSidebarProps) {
   const [openSections, setOpenSections] = useState<Record<string, boolean>>({
     groups: false,
@@ -118,6 +123,17 @@ export function RightSidebar({
       ) : (
         <div className="right-body">
           <div className="right-actions">
+            <button
+              type="button"
+              className="right-action-btn"
+              disabled={exportingPdf}
+              title="Save the rendered preview as a PDF (no print dialog; no page headers/footers)"
+              aria-busy={exportingPdf}
+              onClick={onExportPdf}
+            >
+              <PrintIcon />
+              {exportingPdf ? "Saving PDF…" : "Export as PDF"}
+            </button>
 
             <button
               type="button"

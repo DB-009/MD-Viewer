@@ -157,3 +157,99 @@ button {
   color: var(--danger);
   border-color: color-mix(in srgb, var(--danger) 40%, var(--border));
 }
+
+/* Print / Save as PDF: only the rendered markdown body */
+@media print {
+  @page {
+    margin: 12mm;
+  }
+
+  html,
+  body,
+  #root {
+    height: auto !important;
+    overflow: visible !important;
+    background: #fff !important;
+    color: #000 !important;
+  }
+
+  body.print-preview .left-sidebar,
+  body.print-preview .right-sidebar,
+  body.print-preview .resize-spacer,
+  body.print-preview .resize-handle,
+  body.print-preview .preview-bar,
+  body.print-preview .live-banner,
+  body.print-preview .loading-overlay {
+    display: none !important;
+  }
+
+  body.print-preview .app-shell,
+  body.print-preview .preview-wrap,
+  body.print-preview .preview {
+    display: block !important;
+    position: static !important;
+    width: 100% !important;
+    height: auto !important;
+    overflow: visible !important;
+    background: #fff !important;
+    grid-template-columns: none !important;
+  }
+
+  body.print-preview .markdown-body {
+    display: block !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    height: auto !important;
+    overflow: visible !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    color: #000 !important;
+    background: #fff !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  /* Default body text black (including highlight.js spans). */
+  body.print-preview .markdown-body,
+  body.print-preview .markdown-body * {
+    color: #000 !important;
+  }
+
+  body.print-preview .markdown-body pre,
+  body.print-preview .markdown-body code {
+    background: transparent !important;
+    border-color: #bbb !important;
+    color: #000 !important;
+  }
+
+  body.print-preview .markdown-body pre *,
+  body.print-preview .markdown-body code * {
+    color: #000 !important;
+    background: transparent !important;
+  }
+
+  body.print-preview .markdown-body blockquote {
+    color: #000 !important;
+    border-left-color: #000 !important;
+  }
+
+  body.print-preview .markdown-body th,
+  body.print-preview .markdown-body td {
+    border-color: #000 !important;
+    background: #fff !important;
+  }
+
+  /* Links last so they win over code/span rules (e.g. linked `file.md`). */
+  body.print-preview .markdown-body a,
+  body.print-preview .markdown-body a:link,
+  body.print-preview .markdown-body a:visited,
+  body.print-preview .markdown-body a *,
+  body.print-preview .markdown-body a code,
+  body.print-preview .markdown-body a code * {
+    color: #0969da !important;
+    background: transparent !important;
+    text-decoration: underline !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+}

@@ -36,6 +36,7 @@ import {
   saveLayoutPrefs,
   type LayoutPrefs,
 } from "./lib/layoutStore";
+import { defaultPdfPath, printMarkdownPreview } from "./lib/exportPdf";
 import { fileNameFromPath, pickMarkdownFile, readMarkdown } from "./lib/openMarkdown";
 import { warmPreviewCache } from "./lib/previewCache";
 import {
@@ -475,6 +476,31 @@ function App() {
     setRecentFiles(updated);
   }, [activePath]);
 
+  const handleExportPdf = useCallback(async () => {
+    if (centerMode.kind !== "document" || content === null || !activePath) {
+      setLiveNotice("Open the document preview to export");
+      return;
+    }
+    setLoading({
+      active: true,
+      label: "Saving preview PDF…",
+      detail: "Rendering the preview without headers…",
+    });
+    try {
+      const result = await printMarkdownPreview({
+        defaultPath: defaultPdfPath(activePath),
+      });
+      if (result === "saved") {
+        setLiveNotice("PDF saved");
+      }
+    } catch (err) {
+      console.error(err);
+      setLiveNotice("PDF export failed");
+    } finally {
+      setLoading(LOADING_IDLE);
+    }
+  }, [activePath, centerMode.kind, content]);
+
   const softBreaksForActive = Boolean(
     activePath && softBreakPaths.includes(activePath),
   );
@@ -801,6 +827,8 @@ function App() {
         onScrollToImage={(index) => previewRef.current?.scrollToImage(index)}
         onOpenGroup={handleSelectGroup}
         onForceOpenGroupsConsumed={() => setForceOpenGroups(false)}
+        exportingPdf={loading.active && loading.label === "Saving preview PDF…"}
+        onExportPdf={() => void handleExportPdf()}
       />
 
       <WorkspaceImportModal
