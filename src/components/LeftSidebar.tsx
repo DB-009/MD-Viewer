@@ -1,6 +1,7 @@
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState, type MouseEvent } from "react";
 import { ThemeToggle } from "./ThemeToggle";
 import { IconPopup } from "./IconPopup";
+import { ContextMenu, type ContextMenuItem } from "./ContextMenu";
 import {
   ChevronIcon,
   ClockIcon,
@@ -18,6 +19,7 @@ import "./LeftSidebar.css";
 
 export type LeftTab = "recent" | "groups";
 type RailPopup = "pinned" | "recent" | "groups" | null;
+type RecentMenuState = { x: number; y: number; path: string } | null;
 
 type LeftSidebarProps = {
   collapsed: boolean;
@@ -34,6 +36,7 @@ type LeftSidebarProps = {
   onOpenWorkspace: () => void;
   onSelect: (path: string) => void;
   onRemove: (path: string) => void;
+  onRename: (path: string) => void;
   onTabChange: (tab: LeftTab) => void;
   onSelectGroup: (groupId: string) => void;
   onCreateGroup: () => void;
@@ -103,6 +106,7 @@ export function LeftSidebar({
   onOpenWorkspace,
   onSelect,
   onRemove,
+  onRename,
   onTabChange,
   onSelectGroup,
   onCreateGroup,
@@ -110,12 +114,68 @@ export function LeftSidebar({
   onToggleCollapse,
 }: LeftSidebarProps) {
   const [openPopup, setOpenPopup] = useState<RailPopup>(null);
+  const [recentMenu, setRecentMenu] = useState<RecentMenuState>(null);
   const closePopup = useCallback(() => setOpenPopup(null), []);
 
   const pinnedSet = new Set(pinnedPaths);
   const pinnedFiles = pinnedPaths
     .map((path) => files.find((f) => f.path === path) ?? { path, lastOpened: 0 })
     .filter((f) => pinnedSet.has(f.path));
+
+  const recentMenuItems = useMemo((): ContextMenuItem[] => {
+    if (!recentMenu) {
+      return [];
+    }
+    const missing = missingPaths.has(recentMenu.path);
+    return [
+      {
+        id: "open",
+        label: "Open",
+        disabled: missing,
+      },
+      {
+        id: "rename",
+        label: "Rename…",
+        disabled: missing,
+      },
+      {
+        id: "sep-remove",
+        label: "",
+        separator: true,
+      },
+      {
+        id: "remove",
+        label: "Remove from recent",
+        danger: true,
+      },
+    ];
+  }, [recentMenu, missingPaths]);
+
+  const handleRecentMenuSelect = useCallback(
+    (id: string) => {
+      if (!recentMenu) {
+        return;
+      }
+      const path = recentMenu.path;
+      if (id === "open") {
+        onSelect(path);
+        return;
+      }
+      if (id === "rename") {
+        onRename(path);
+        return;
+      }
+      if (id === "remove") {
+        onRemove(path);
+      }
+    },
+    [recentMenu, onSelect, onRename, onRemove],
+  );
+
+  const openRecentMenu = useCallback((event: MouseEvent, path: string) => {
+    event.preventDefault();
+    setRecentMenu({ x: event.clientX, y: event.clientY, path });
+  }, []);
 
   const selectAndClose = useCallback(
     (path: string) => {
@@ -284,20 +344,20 @@ export function LeftSidebar({
         <button
           type="button"
           role="tab"
-          aria-selected={activeTab === "recent"}
-          className={activeTab === "recent" ? "sidebar-tab active" : "sidebar-tab"}
-          onClick={() => onTabChange("recent")}
-        >
-          Recent Files
-        </button>
-        <button
-          type="button"
-          role="tab"
           aria-selected={activeTab === "groups"}
           className={activeTab === "groups" ? "sidebar-tab active" : "sidebar-tab"}
           onClick={() => onTabChange("groups")}
         >
           File Groups
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === "recent"}
+          className={activeTab === "recent" ? "sidebar-tab active" : "sidebar-tab"}
+          onClick={() => onTabChange("recent")}
+        >
+          Recent Files
         </button>
       </div>
 
@@ -323,6 +383,7 @@ export function LeftSidebar({
                     type="button"
                     className="recent-main"
                     onClick={() => onSelect(file.path)}
+                    onContextMenu={(event) => openRecentMenu(event, file.path)}
                     title={missing ? `Deleted — ${file.path}` : file.path}
                   >
                     <span className="recent-name-row">
@@ -394,6 +455,15 @@ export function LeftSidebar({
           )}
         </div>
       )}
+
+      <ContextMenu
+        open={Boolean(recentMenu)}
+        x={recentMenu?.x ?? 0}
+        y={recentMenu?.y ?? 0}
+        items={recentMenuItems}
+        onClose={() => setRecentMenu(null)}
+        onSelect={handleRecentMenuSelect}
+      />
     </aside>
   );
 }

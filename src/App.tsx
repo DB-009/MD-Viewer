@@ -23,6 +23,7 @@ import {
   getFileGroups,
   groupsForPath,
   removePathFromGroup,
+  retargetPathInGroups,
   type FileGroup,
 } from "./lib/groupsStore";
 import {
@@ -38,7 +39,6 @@ import {
 } from "./lib/layoutStore";
 import { defaultPdfPath, printMarkdownPreview } from "./lib/exportPdf";
 import { fileNameFromPath, pickMarkdownFile, readMarkdown } from "./lib/openMarkdown";
-import { warmPreviewCache } from "./lib/previewCache";
 import {
   pickWorkspaceFile,
   scanWorkspaceMarkdown,
@@ -51,6 +51,7 @@ import {
 } from "./lib/parseDocMeta";
 import {
   getPinnedPaths,
+  retargetPinnedPath,
   sortWithPins,
   togglePinnedPath,
 } from "./lib/pinsStore";
@@ -58,14 +59,18 @@ import {
   addRecentFile,
   getRecentFiles,
   removeRecentFile,
+  retargetRecentFile,
   type RecentFile,
 } from "./lib/recentStore";
+import { promptRenameMarkdownFile } from "./lib/renameMarkdown";
 import { isTauri, tauriMissingMessage } from "./lib/tauriEnv";
 import { applyTheme, getStoredTheme, type Theme } from "./lib/theme";
 import {
   getSoftBreakPaths,
+  retargetSoftBreakPath,
   toggleSoftBreakPath,
 } from "./lib/softBreaks";
+import { retargetPreviewCache, warmPreviewCache } from "./lib/previewCache";
 import "./App.css";
 
 type CenterMode =
@@ -95,7 +100,7 @@ function App() {
   const [content, setContent] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState<LoadingState>(LOADING_IDLE);
-  const [leftTab, setLeftTab] = useState<LeftTab>("recent");
+  const [leftTab, setLeftTab] = useState<LeftTab>("groups");
   const [centerMode, setCenterMode] = useState<CenterMode>({ kind: "document" });
   /** Group the current document was opened from — enables "Back to group" in the preview bar. */
   const [sourceGroupId, setSourceGroupId] = useState<string | null>(null);
@@ -129,6 +134,14 @@ function App() {
   }, [theme]);
 
   useEffect(() => {
+    const blockDefaultMenu = (event: Event) => {
+      event.preventDefault();
+    };
+    document.addEventListener("contextmenu", blockDefaultMenu);
+    return () => document.removeEventListener("contextmenu", blockDefaultMenu);
+  }, []);
+
+  useEffect(() => {
     if (!inTauri) {
       setError(tauriMissingMessage());
       return;
@@ -147,6 +160,10 @@ function App() {
         setSoftBreakPaths(softBreaks);
         setGroups(fileGroups);
         setLayout(prefs);
+        // One-time boot: prefer Recent when there are no groups yet.
+        if (fileGroups.length === 0 && files.length > 0) {
+          setLeftTab("recent");
+        }
       })
       .catch((err: unknown) => {
         console.error(err);
@@ -452,6 +469,48 @@ function App() {
     [activePath],
   );
 
+  const handleRenameFile = useCallback(async (path: string) => {
+    const result = await promptRenameMarkdownFile(path);
+    if (!result.ok) {
+      if (
+        result.reason === "invalid" ||
+        result.reason === "exists" ||
+        result.reason === "error"
+      ) {
+        setLiveNotice(result.message ?? "Rename failed");
+      }
+      return;
+    }
+
+    const { from, to } = result;
+    const [recent, pins, softBreaks, nextGroups] = await Promise.all([
+      retargetRecentFile(from, to),
+      retargetPinnedPath(from, to),
+      retargetSoftBreakPath(from, to),
+      retargetPathInGroups(from, to),
+      retargetPreviewCache(from, to),
+    ]);
+    setRecentFiles(recent);
+    setPinnedPaths(pins);
+    setSoftBreakPaths(softBreaks);
+    setGroups(nextGroups);
+    setMissingPaths((prev) => {
+      if (!prev.has(from) && !prev.has(to)) {
+        return prev;
+      }
+      const next = new Set(prev);
+      if (next.has(from)) {
+        next.delete(from);
+        next.add(to);
+      } else {
+        next.delete(to);
+      }
+      return next;
+    });
+    setActivePath((current) => (current === from ? to : current));
+    setLiveNotice(`Renamed to ${fileNameFromPath(to)}`);
+  }, []);
+
   const handleTogglePin = useCallback(async () => {
     if (!activePath) {
       return;
@@ -699,6 +758,7 @@ function App() {
         onOpenWorkspace={() => void handleOpenWorkspace()}
         onSelect={(path) => void openPath(path)}
         onRemove={(path) => void handleRemove(path)}
+        onRename={(path) => void handleRenameFile(path)}
         onTabChange={setLeftTab}
         onSelectGroup={handleSelectGroup}
         onCreateGroup={() => void handleCreateGroup()}
@@ -752,15 +812,12 @@ function App() {
             onOpen={(path) =>
               void openPath(path, { fromGroupId: selectedGroup.id })
             }
-            onBack={() => {
-              setCenterMode({ kind: "document" });
-              setLeftTab("groups");
-            }}
             onRemoveFromGroup={(gid, path) =>
               void handleRemovePathFromGroup(gid, path)
             }
             onAddToGroup={(gid, path) => void handleAddPathToGroup(gid, path)}
             onCreateGroupWithPath={(path) => void handleCreateGroupWithPath(path)}
+            onRename={(path) => void handleRenameFile(path)}
           />
         ) : (
           <MarkdownPreview

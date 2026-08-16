@@ -24,6 +24,13 @@ import { DocIcon } from "./icons";
 import "./GroupCards.css";
 
 const LOAD_CONCURRENCY = 8;
+const CARD_NAME_MAX_CHARS = 27;
+
+function displayCardFileName(path: string): string {
+  const name = fileNameFromPath(path);
+  if (name.length <= CARD_NAME_MAX_CHARS) return name;
+  return `${name.slice(0, CARD_NAME_MAX_CHARS)}...`;
+}
 
 export type GroupCardInfo = {
   path: string;
@@ -41,10 +48,10 @@ type GroupCardsViewProps = {
   groups: FileGroup[];
   missingPaths: Set<string>;
   onOpen: (path: string) => void;
-  onBack: () => void;
   onRemoveFromGroup: (groupId: string, path: string) => void;
   onAddToGroup: (groupId: string, path: string) => void;
   onCreateGroupWithPath: (path: string) => void;
+  onRename: (path: string) => void;
 };
 
 function pendingCard(path: string): GroupCardInfo {
@@ -293,10 +300,8 @@ function GroupCard({
         )}
       </div>
       <div className="group-card-meta">
-        <span className="group-card-name">{card.title}</span>
-        <span className="group-card-file">
-          <DocIcon className="group-card-file-icon" />
-          {fileNameFromPath(card.path)}
+        <span className="group-card-name" title={fileNameFromPath(card.path)}>
+          {displayCardFileName(card.path)}
         </span>
         {missing ? (
           <span className="group-card-missing-badge">Deleted</span>
@@ -314,10 +319,10 @@ export function GroupCardsView({
   groups,
   missingPaths,
   onOpen,
-  onBack,
   onRemoveFromGroup,
   onAddToGroup,
   onCreateGroupWithPath,
+  onRename,
 }: GroupCardsViewProps) {
   const [cards, setCards] = useState<GroupCardInfo[]>(() => seedCards(paths));
   const [loadedCount, setLoadedCount] = useState(() =>
@@ -411,6 +416,11 @@ export function GroupCardsView({
         disabled: missingPaths.has(menu.path),
       },
       {
+        id: "rename",
+        label: "Rename…",
+        disabled: missingPaths.has(menu.path),
+      },
+      {
         id: "add-submenu",
         label: "Add to group",
         children: addChildren,
@@ -438,6 +448,10 @@ export function GroupCardsView({
         onOpen(path);
         return;
       }
+      if (id === "rename") {
+        onRename(path);
+        return;
+      }
       if (id === "remove") {
         setConfirmRemove({ path });
         return;
@@ -451,15 +465,12 @@ export function GroupCardsView({
         onAddToGroup(targetId, path);
       }
     },
-    [menu, onOpen, onAddToGroup, onCreateGroupWithPath],
+    [menu, onOpen, onRename, onAddToGroup, onCreateGroupWithPath],
   );
 
   return (
     <section className="group-cards pane">
       <header className="group-cards-header">
-        <button type="button" className="group-cards-back" onClick={onBack}>
-          ← Groups
-        </button>
         <div className="group-cards-title-wrap">
           <h2>{groupName}</h2>
           <span>

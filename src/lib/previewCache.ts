@@ -152,3 +152,22 @@ export async function setCachedPreview(
   touchMemory(path, entry);
   schedulePersist();
 }
+
+/** Move cached/session preview entries when a file is renamed on disk. */
+export async function retargetPreviewCache(
+  from: string,
+  to: string,
+): Promise<void> {
+  await ensureDiskLoaded();
+  const disk = memory.get(from);
+  if (disk) {
+    memory.delete(from);
+    touchMemory(to, disk);
+    schedulePersist();
+  }
+  const live = session.get(from);
+  if (live) {
+    session.delete(from);
+    session.set(to, { ...live, path: to });
+  }
+}

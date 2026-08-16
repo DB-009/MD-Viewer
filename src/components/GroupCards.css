@@ -19,21 +19,6 @@
   flex-shrink: 0;
 }
 
-.group-cards-back {
-  appearance: none;
-  border: 1px solid var(--border-button);
-  background: var(--bg-button);
-  color: var(--text);
-  border-radius: 8px;
-  padding: 6px 10px;
-  cursor: pointer;
-  font-size: 12px;
-}
-
-.group-cards-back:hover {
-  background: var(--bg-button-hover);
-}
-
 .group-cards-title-wrap {
   display: flex;
   flex-direction: column;
@@ -66,7 +51,7 @@
    */
   --card-width: 180px;
   --card-thumb-height: 240px;
-  --card-meta-height: 70px;
+  --card-meta-height: 44px;
   --card-height: calc(var(--card-thumb-height) + var(--card-meta-height));
   --card-gap: 18px;
   --card-padding: 18px;
@@ -97,7 +82,7 @@
   .group-cards-grid {
     --card-width: 210px;
     --card-thumb-height: 280px;
-    --card-meta-height: 72px;
+    --card-meta-height: 44px;
     --card-gap: 20px;
     --card-padding: 20px;
   }
@@ -170,8 +155,7 @@
   background: var(--danger-bg);
 }
 
-.group-card.missing .group-card-name,
-.group-card.missing .group-card-file {
+.group-card.missing .group-card-name {
   color: var(--danger);
 }
 
@@ -367,27 +351,7 @@
   font-size: 13px;
   font-weight: 650;
   color: var(--text-strong);
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-
-.group-card-file {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-  font-size: 11px;
-  color: var(--text-muted);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-
-.group-card-file-icon {
-  width: 13px;
-  height: 13px;
-  flex-shrink: 0;
-  color: var(--link);
 }

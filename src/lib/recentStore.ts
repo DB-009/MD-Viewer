@@ -36,3 +36,19 @@ export async function removeRecentFile(path: string): Promise<RecentFile[]> {
   await store.set(STORE_KEY, next);
   return next;
 }
+
+export async function retargetRecentFile(
+  from: string,
+  to: string,
+): Promise<RecentFile[]> {
+  const store = await getStore();
+  const existing = (await store.get<RecentFile[]>(STORE_KEY)) ?? [];
+  const next = existing
+    .map((file) => (file.path === from ? { ...file, path: to } : file))
+    .filter(
+      (file, index, list) =>
+        list.findIndex((other) => other.path === file.path) === index,
+    );
+  await store.set(STORE_KEY, next);
+  return next;
+}

@@ -25,3 +25,17 @@ export async function toggleSoftBreakPath(path: string): Promise<string[]> {
     : [path, ...current.filter((p) => p !== path)];
   return setSoftBreakPaths(next);
 }
+
+export async function retargetSoftBreakPath(
+  from: string,
+  to: string,
+): Promise<string[]> {
+  const current = await getSoftBreakPaths();
+  if (!current.includes(from)) {
+    return current;
+  }
+  const next = current
+    .map((path) => (path === from ? to : path))
+    .filter((path, index, list) => list.indexOf(path) === index);
+  return setSoftBreakPaths(next);
+}

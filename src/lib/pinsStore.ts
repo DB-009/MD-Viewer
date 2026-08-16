@@ -26,6 +26,20 @@ export async function togglePinnedPath(path: string): Promise<string[]> {
   return setPinnedPaths(next);
 }
 
+export async function retargetPinnedPath(
+  from: string,
+  to: string,
+): Promise<string[]> {
+  const current = await getPinnedPaths();
+  if (!current.includes(from)) {
+    return current;
+  }
+  const next = current
+    .map((path) => (path === from ? to : path))
+    .filter((path, index, list) => list.indexOf(path) === index);
+  return setPinnedPaths(next);
+}
+
 export function sortWithPins<T extends { path: string }>(
   files: T[],
   pinnedPaths: string[],

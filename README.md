@@ -7,13 +7,17 @@ Made by **DB009**.
 ## Features
 
 - Open markdown files (`.md`, `.markdown`, `.mdown`, `.mkd`) via the native file dialog
+- **Open Workspace file** — pick a folder (or workspace root) and import discovered markdown into a new or existing file group
 - GitHub Flavored Markdown preview — tables, task lists, strikethrough, and more
 - Optional per-document **Break on every newline** mode (single newlines render as hard breaks; standard Markdown soft breaks otherwise)
 - Syntax-highlighted code blocks (light and dark styles)
 - Local images resolved relative to the open file (remote and `data:` URLs supported)
+- **Export as PDF** — saves the rendered preview (no print dialog; no page headers/footers)
 - Light / dark theme toggle (persisted; falls back to system preference)
 - Open documents **auto-reload** when changed on disk, with a brief status toast
 - Missing files (deleted on disk) are marked with a red **Deleted** status in recent, pinned, and group views
+- Default browser/webview right-click menu is suppressed; custom menus appear only where actions exist
+- **Rename** files from context menus (prompts for a new name, renames on disk, and updates recent / pins / groups)
 
 ### Layout
 
@@ -21,20 +25,25 @@ Made by **DB009**.
 - Document fills the center column and scales with the window (no fixed centered container)
 - Drag handles to resize the left and right sidebars
 - Collapse / expand either sidebar; widths and collapse state are persisted
-- Collapsed left rail: expand, theme, open file, pinned / recent / file-group popups (with hover tooltips)
+- Collapsed left rail: expand, theme, open file, open workspace, pinned / recent / file-group popups (with hover tooltips)
 - Collapsed right rail: expand-only strip
 
 ### Library (left)
 
-- Tabs for **Recent Files** and **File Groups**
+- Tabs for **File Groups** (first) and **Recent Files**
+- On first launch, if there are no file groups but there are recent files, the sidebar opens on **Recent Files** (one-time boot check)
 - Recent list (up to 25), with pin-to-top and thumbtack markers
 - Recent order stays put when you open a file from Recent, a group, or a linked doc — it only auto-updates when you use **Open**
+- **Right-click** a recent file for Open / Rename / Remove from recent
 - File groups you can create, delete, and open
-- Opening a group shows a Google Docs–style card grid — each card renders a miniature first-page preview of the document
-- On the group card grid, **right-click** a card for Open / Add to group / Remove from this group (remove asks for confirmation)
+- Opening a group shows a Google Docs–style card grid — each card renders a miniature first-page preview; the label under each card is the **filename** (long names truncate with `…`)
+- Group card previews load progressively (cached between visits) with a loading status in the header
+- On the group card grid, **right-click** a card for Open / Rename / Add to group / Remove from this group (remove asks for confirmation)
+- Opening a document from a group shows a **Back to \<group\>** control in the preview bar
 
 ### Document panel (right)
 
+- **Export as PDF** — writes the current preview to a PDF file you choose
 - **Break on every newline** — toggles soft-break rendering for the current file only (persisted per path)
 - **Mark as recent** — adds the open document to Recent or moves it to the top
 - Pin / unpin the open document

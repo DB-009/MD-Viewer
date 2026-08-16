@@ -113,6 +113,24 @@ export async function removePathFromGroup(
   );
 }
 
+export async function retargetPathInGroups(
+  from: string,
+  to: string,
+): Promise<FileGroup[]> {
+  const groups = await getFileGroups();
+  return saveGroups(
+    groups.map((g) => {
+      if (!g.paths.includes(from)) {
+        return g;
+      }
+      const paths = g.paths
+        .map((path) => (path === from ? to : path))
+        .filter((path, index, list) => list.indexOf(path) === index);
+      return { ...g, paths };
+    }),
+  );
+}
+
 export function groupsForPath(groups: FileGroup[], path: string): FileGroup[] {
   return groups.filter((g) => g.paths.includes(path));
 }
