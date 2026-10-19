@@ -82,6 +82,7 @@
   flex-direction: column;
   gap: 12px;
   padding: 0 4px;
+  flex-shrink: 0;
 }
 
 .sidebar-title-row {
@@ -180,6 +181,15 @@
   background: var(--theme-toggle-bg);
   border: 1px solid var(--theme-toggle-border);
   margin: 0 4px;
+  flex-shrink: 0;
+}
+
+.sidebar-list-pane {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
 }
 
 .sidebar-tab {
@@ -218,7 +228,8 @@
   list-style: none;
   margin: 0;
   padding: 0;
-  overflow: auto;
+  overflow-x: hidden;
+  overflow-y: auto;
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -233,6 +244,9 @@
   align-items: stretch;
   border-radius: 8px;
   overflow: hidden;
+  flex: 0 0 auto;
+  min-height: 44px;
+  background: var(--bg-list-item);
 }
 
 .recent-item.active,

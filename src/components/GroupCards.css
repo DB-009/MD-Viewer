@@ -145,6 +145,50 @@
   box-shadow: 0 0 0 1px var(--link);
 }
 
+.group-cards-grid.is-dragging {
+  cursor: grabbing;
+}
+
+.group-cards-grid.is-dragging .group-card:hover {
+  transform: none;
+}
+
+.group-card-placeholder {
+  box-sizing: border-box;
+  width: var(--card-width);
+  height: var(--card-height);
+  min-width: var(--card-width);
+  min-height: var(--card-height);
+  border: 2px dashed var(--link);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--link) 16%, transparent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--link) 35%, transparent);
+}
+
+.group-card-ghost {
+  position: fixed;
+  z-index: 2147483000;
+  margin: 0;
+  pointer-events: none !important;
+  opacity: 0.95;
+  transform: rotate(2deg) scale(1.03);
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.35);
+  cursor: grabbing;
+  isolation: isolate;
+}
+
+.group-card-ghost,
+.group-card-ghost * {
+  pointer-events: none !important;
+}
+
+.group-card-thumb,
+.group-card-thumb * {
+  -webkit-user-drag: none;
+  user-select: none;
+  pointer-events: none;
+}
+
 .group-card.missing {
   border-color: color-mix(in srgb, var(--danger) 55%, var(--border));
   background: var(--danger-bg);
@@ -186,7 +230,7 @@
   min-height: var(--card-thumb-height);
   max-height: var(--card-thumb-height);
   flex: 0 0 var(--card-thumb-height);
-  background: #010409;
+  background: var(--bg-doc-frame);
   overflow: hidden;
 }
 
@@ -211,7 +255,7 @@
 .group-card-doc-skeleton {
   display: flex;
   flex-direction: column;
-  background: #010409;
+  background: var(--bg-doc-frame);
   overflow: hidden;
 }
 
@@ -223,8 +267,8 @@
   height: 100%;
   padding: 16px 14px 20px;
   box-sizing: border-box;
-  background: #0d1117;
-  border: 1px solid color-mix(in srgb, var(--border) 80%, #000);
+  background: var(--bg-preview);
+  border: 1px solid var(--border);
   border-bottom: 0;
   border-radius: 3px 3px 0 0;
   overflow: hidden;
@@ -234,7 +278,7 @@
   display: block;
   flex: 0 0 auto;
   border-radius: 3px;
-  background: color-mix(in srgb, #8b949e 28%, #0d1117);
+  background: color-mix(in srgb, var(--text-muted) 32%, var(--bg-preview));
   animation: group-card-pulse 1.25s ease-in-out infinite;
 }
 
@@ -242,7 +286,7 @@
   width: 78%;
   height: 14px;
   margin-bottom: 2px;
-  background: color-mix(in srgb, #e6edf3 22%, #0d1117);
+  background: color-mix(in srgb, var(--text) 24%, var(--bg-preview));
 }
 
 .group-card-doc-skeleton-sheet .sk-rule {
@@ -250,7 +294,7 @@
   height: 1px;
   margin: 2px 0 6px;
   border-radius: 0;
-  background: color-mix(in srgb, #30363d 90%, #0d1117);
+  background: var(--border);
   animation: none;
 }
 

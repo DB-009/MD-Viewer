@@ -134,3 +134,15 @@ export async function retargetPathInGroups(
 export function groupsForPath(groups: FileGroup[], path: string): FileGroup[] {
   return groups.filter((g) => g.paths.includes(path));
 }
+
+export async function setGroupPaths(
+  groupId: string,
+  paths: string[],
+): Promise<FileGroup[]> {
+  const groups = await getFileGroups();
+  return saveGroups(
+    groups.map((g) =>
+      g.id === groupId ? { ...g, paths: [...new Set(paths)] } : g,
+    ),
+  );
+}

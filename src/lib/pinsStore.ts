@@ -40,6 +40,10 @@ export async function retargetPinnedPath(
   return setPinnedPaths(next);
 }
 
+export async function clearAllPins(): Promise<string[]> {
+  return setPinnedPaths([]);
+}
+
 export function sortWithPins<T extends { path: string }>(
   files: T[],
   pinnedPaths: string[],

@@ -19,7 +19,10 @@ import "./LeftSidebar.css";
 
 export type LeftTab = "recent" | "groups";
 type RailPopup = "pinned" | "recent" | "groups" | null;
-type RecentMenuState = { x: number; y: number; path: string } | null;
+type RecentMenuState =
+  | { kind: "file"; x: number; y: number; path: string }
+  | { kind: "tab"; x: number; y: number }
+  | null;
 
 type LeftSidebarProps = {
   collapsed: boolean;
@@ -37,6 +40,8 @@ type LeftSidebarProps = {
   onSelect: (path: string) => void;
   onRemove: (path: string) => void;
   onRename: (path: string) => void;
+  onClearRecent: () => void;
+  onUnpinAll: () => void;
   onTabChange: (tab: LeftTab) => void;
   onSelectGroup: (groupId: string) => void;
   onCreateGroup: () => void;
@@ -107,6 +112,8 @@ export function LeftSidebar({
   onSelect,
   onRemove,
   onRename,
+  onClearRecent,
+  onUnpinAll,
   onTabChange,
   onSelectGroup,
   onCreateGroup,
@@ -121,10 +128,27 @@ export function LeftSidebar({
   const pinnedFiles = pinnedPaths
     .map((path) => files.find((f) => f.path === path) ?? { path, lastOpened: 0 })
     .filter((f) => pinnedSet.has(f.path));
+  const unpinnedRecentCount = files.filter((f) => !pinnedSet.has(f.path)).length;
+  const hasPins = pinnedPaths.length > 0;
 
   const recentMenuItems = useMemo((): ContextMenuItem[] => {
     if (!recentMenu) {
       return [];
+    }
+    if (recentMenu.kind === "tab") {
+      return [
+        {
+          id: "clear-recent",
+          label: "Clear recent (keep pins)",
+          disabled: unpinnedRecentCount === 0,
+          danger: true,
+        },
+        {
+          id: "unpin-all",
+          label: "Unpin all",
+          disabled: !hasPins,
+        },
+      ];
     }
     const missing = missingPaths.has(recentMenu.path);
     return [
@@ -149,11 +173,22 @@ export function LeftSidebar({
         danger: true,
       },
     ];
-  }, [recentMenu, missingPaths]);
+  }, [recentMenu, missingPaths, unpinnedRecentCount, hasPins]);
 
   const handleRecentMenuSelect = useCallback(
     (id: string) => {
       if (!recentMenu) {
+        return;
+      }
+      if (id === "clear-recent") {
+        onClearRecent();
+        return;
+      }
+      if (id === "unpin-all") {
+        onUnpinAll();
+        return;
+      }
+      if (recentMenu.kind !== "file") {
         return;
       }
       const path = recentMenu.path;
@@ -169,12 +204,17 @@ export function LeftSidebar({
         onRemove(path);
       }
     },
-    [recentMenu, onSelect, onRename, onRemove],
+    [recentMenu, onSelect, onRename, onRemove, onClearRecent, onUnpinAll],
   );
 
-  const openRecentMenu = useCallback((event: MouseEvent, path: string) => {
+  const openRecentFileMenu = useCallback((event: MouseEvent, path: string) => {
     event.preventDefault();
-    setRecentMenu({ x: event.clientX, y: event.clientY, path });
+    setRecentMenu({ kind: "file", x: event.clientX, y: event.clientY, path });
+  }, []);
+
+  const openRecentTabMenu = useCallback((event: MouseEvent) => {
+    event.preventDefault();
+    setRecentMenu({ kind: "tab", x: event.clientX, y: event.clientY });
   }, []);
 
   const selectAndClose = useCallback(
@@ -213,8 +253,8 @@ export function LeftSidebar({
         <button
           type="button"
           className="icon-rail-btn"
-          aria-label="Open MD file"
-          data-tooltip="Open MD file"
+          aria-label="Open MD file(s)"
+          data-tooltip="Open MD file(s)"
           onClick={onOpen}
         >
           <NewFileIcon />
@@ -258,6 +298,7 @@ export function LeftSidebar({
             active={Boolean(activePath)}
             onOpen={() => setOpenPopup("recent")}
             onClose={closePopup}
+            onContextMenu={openRecentTabMenu}
           >
             <PopupFileList
               files={files}
@@ -302,6 +343,14 @@ export function LeftSidebar({
             )}
           </IconPopup>
         </div>
+        <ContextMenu
+          open={Boolean(recentMenu)}
+          x={recentMenu?.x ?? 0}
+          y={recentMenu?.y ?? 0}
+          items={recentMenuItems}
+          onClose={() => setRecentMenu(null)}
+          onSelect={handleRecentMenuSelect}
+        />
       </aside>
     );
   }
@@ -326,7 +375,7 @@ export function LeftSidebar({
           <div className="open-button-stack">
             <button type="button" className="open-button" onClick={onOpen}>
               <NewFileIcon />
-              Open MD file
+              Open MD file(s)
             </button>
             <button
               type="button"
@@ -356,60 +405,63 @@ export function LeftSidebar({
           aria-selected={activeTab === "recent"}
           className={activeTab === "recent" ? "sidebar-tab active" : "sidebar-tab"}
           onClick={() => onTabChange("recent")}
+          onContextMenu={openRecentTabMenu}
         >
           Recent Files
         </button>
       </div>
 
       {activeTab === "recent" ? (
-        files.length === 0 ? (
-          <p className="sidebar-empty">No recent files yet.</p>
-        ) : (
-          <ul className="recent-list">
-            {files.map((file) => {
-              const active = file.path === activePath;
-              const pinned = pinnedSet.has(file.path);
-              const missing = missingPaths.has(file.path);
-              const itemClass = [
-                "recent-item",
-                active ? "active" : "",
-                missing ? "missing" : "",
-              ]
-                .filter(Boolean)
-                .join(" ");
-              return (
-                <li key={file.path} className={itemClass}>
-                  <button
-                    type="button"
-                    className="recent-main"
-                    onClick={() => onSelect(file.path)}
-                    onContextMenu={(event) => openRecentMenu(event, file.path)}
-                    title={missing ? `Deleted — ${file.path}` : file.path}
-                  >
-                    <span className="recent-name-row">
-                      {pinned ? <PinIcon className="recent-pin" /> : null}
-                      <span className="recent-name">
-                        {fileNameFromPath(file.path)}
+        <div className="sidebar-list-pane">
+          {files.length === 0 ? (
+            <p className="sidebar-empty">No recent files yet.</p>
+          ) : (
+            <ul className="recent-list">
+              {files.map((file) => {
+                const active = file.path === activePath;
+                const pinned = pinnedSet.has(file.path);
+                const missing = missingPaths.has(file.path);
+                const itemClass = [
+                  "recent-item",
+                  active ? "active" : "",
+                  missing ? "missing" : "",
+                ]
+                  .filter(Boolean)
+                  .join(" ");
+                return (
+                  <li key={file.path} className={itemClass}>
+                    <button
+                      type="button"
+                      className="recent-main"
+                      onClick={() => onSelect(file.path)}
+                      onContextMenu={(event) => openRecentFileMenu(event, file.path)}
+                      title={missing ? `Deleted — ${file.path}` : file.path}
+                    >
+                      <span className="recent-name-row">
+                        {pinned ? <PinIcon className="recent-pin" /> : null}
+                        <span className="recent-name">
+                          {fileNameFromPath(file.path)}
+                        </span>
+                        {missing ? (
+                          <span className="missing-badge">Deleted</span>
+                        ) : null}
                       </span>
-                      {missing ? (
-                        <span className="missing-badge">Deleted</span>
-                      ) : null}
-                    </span>
-                    <span className="recent-path">{file.path}</span>
-                  </button>
-                  <button
-                    type="button"
-                    className="recent-remove"
-                    aria-label={`Remove ${fileNameFromPath(file.path)} from recent`}
-                    onClick={() => onRemove(file.path)}
-                  >
-                    ×
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        )
+                      <span className="recent-path">{file.path}</span>
+                    </button>
+                    <button
+                      type="button"
+                      className="recent-remove"
+                      aria-label={`Remove ${fileNameFromPath(file.path)} from recent`}
+                      onClick={() => onRemove(file.path)}
+                    >
+                      ×
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </div>
       ) : (
         <div className="groups-pane">
           <div className="groups-toolbar">

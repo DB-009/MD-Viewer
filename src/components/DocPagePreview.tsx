@@ -3,12 +3,14 @@ import {
   useMemo,
   useRef,
   useState,
+  type HTMLAttributes,
   type ImgHTMLAttributes,
   type ReactNode,
 } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { resolveImageSrc } from "../lib/resolveImageSrc";
+import { MermaidBlock, mermaidSourceFromPre } from "./MermaidBlock";
 import "./DocPagePreview.css";
 
 const PAGE_WIDTH = 720;
@@ -80,6 +82,14 @@ export function DocPagePreview({ content, filePath }: DocPagePreviewProps) {
         <PreviewImage {...props} markdownFilePath={filePath} />
       ),
       a: ({ children }: { children?: ReactNode }) => <span>{children}</span>,
+      pre: ({ node, ...props }: HTMLAttributes<HTMLPreElement> & { node?: unknown }) => {
+        const mermaid = mermaidSourceFromPre(node);
+        return mermaid !== null ? (
+          <MermaidBlock code={mermaid} allowFullscreen={false} />
+        ) : (
+          <pre {...props} />
+        );
+      },
     }),
     [filePath],
   );

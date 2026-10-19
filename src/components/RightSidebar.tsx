@@ -10,6 +10,8 @@ import {
   PinIcon,
   PlusIcon,
   PrintIcon,
+  RenameIcon,
+  SortIcon,
 } from "./icons";
 import { fileNameFromPath } from "../lib/openMarkdown";
 import type { FileGroup } from "../lib/groupsStore";
@@ -41,6 +43,13 @@ type RightSidebarProps = {
   onForceOpenGroupsConsumed: () => void;
   exportingPdf: boolean;
   onExportPdf: () => void;
+  viewingGroup?: boolean;
+  groupName?: string | null;
+  groupFileCount?: number;
+  sortingGroup?: boolean;
+  onSortGroup?: (by: "name" | "mtime" | "created") => void;
+  onAddFilesToGroup?: () => void;
+  onRenameGroup?: () => void;
 };
 
 export function RightSidebar({
@@ -68,6 +77,13 @@ export function RightSidebar({
   onForceOpenGroupsConsumed,
   exportingPdf,
   onExportPdf,
+  viewingGroup = false,
+  groupName = null,
+  groupFileCount = 0,
+  sortingGroup = false,
+  onSortGroup,
+  onAddFilesToGroup,
+  onRenameGroup,
 }: RightSidebarProps) {
   const [openSections, setOpenSections] = useState<Record<string, boolean>>({
     groups: false,
@@ -75,6 +91,7 @@ export function RightSidebar({
     images: false,
   });
   const [addMenuOpen, setAddMenuOpen] = useState(false);
+  const [sortMenuOpen, setSortMenuOpen] = useState(false);
 
   useEffect(() => {
     if (forceOpenGroups) {
@@ -106,7 +123,7 @@ export function RightSidebar({
   return (
     <aside className="right-sidebar pane">
       <div className="right-header">
-        <h2>Document</h2>
+        <h2>{viewingGroup ? "Group" : "Document"}</h2>
         <button
           type="button"
           className="sidebar-icon-btn"
@@ -118,7 +135,88 @@ export function RightSidebar({
         </button>
       </div>
 
-      {!hasDocument || !activePath ? (
+      {viewingGroup ? (
+        <div className="right-body">
+          <p className="right-empty">
+            {groupName ? (
+              <>
+                <strong>{groupName}</strong>
+                <br />
+                {groupFileCount} document{groupFileCount === 1 ? "" : "s"}
+              </>
+            ) : (
+              "File group"
+            )}
+          </p>
+          <div className="right-actions">
+            <div className="add-group-wrap">
+              <button
+                type="button"
+                className={sortMenuOpen ? "right-action-btn active" : "right-action-btn"}
+                disabled={sortingGroup || groupFileCount < 2}
+                aria-expanded={sortMenuOpen}
+                onClick={() => setSortMenuOpen((open) => !open)}
+                title="Run a one-time sort. Dragging a card afterward keeps your custom order."
+              >
+                <SortIcon />
+                {sortingGroup ? "Sorting…" : "Sort group"}
+              </button>
+              {sortMenuOpen ? (
+                <div className="add-group-menu">
+                  <button
+                    type="button"
+                    className="add-group-item"
+                    onClick={() => {
+                      setSortMenuOpen(false);
+                      onSortGroup?.("name");
+                    }}
+                  >
+                    By name
+                  </button>
+                  <button
+                    type="button"
+                    className="add-group-item"
+                    onClick={() => {
+                      setSortMenuOpen(false);
+                      onSortGroup?.("mtime");
+                    }}
+                  >
+                    By last edited
+                  </button>
+                  <button
+                    type="button"
+                    className="add-group-item"
+                    onClick={() => {
+                      setSortMenuOpen(false);
+                      onSortGroup?.("created");
+                    }}
+                  >
+                    By date created
+                  </button>
+                </div>
+              ) : null}
+            </div>
+            <button
+              type="button"
+              className="right-action-btn"
+              onClick={() => onRenameGroup?.()}
+              title="Rename this file group"
+            >
+              <RenameIcon />
+              Rename group
+            </button>
+            <button
+              type="button"
+              className="right-action-btn"
+              onClick={() => onAddFilesToGroup?.()}
+              title="Pick markdown files to add to this group"
+            >
+              <PlusIcon />
+              Add files to this group
+            </button>
+          </div>
+        </div>
+      ) : !hasDocument || !activePath ? (
         <p className="right-empty">Open a document to see actions and details.</p>
       ) : (
         <div className="right-body">

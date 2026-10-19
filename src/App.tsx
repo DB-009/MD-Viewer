@@ -23,7 +23,9 @@ import {
   getFileGroups,
   groupsForPath,
   removePathFromGroup,
+  renameFileGroup,
   retargetPathInGroups,
+  setGroupPaths,
   type FileGroup,
 } from "./lib/groupsStore";
 import {
@@ -38,7 +40,8 @@ import {
   type LayoutPrefs,
 } from "./lib/layoutStore";
 import { defaultPdfPath, printMarkdownPreview } from "./lib/exportPdf";
-import { fileNameFromPath, pickMarkdownFile, readMarkdown } from "./lib/openMarkdown";
+import { fileNameFromPath, pickMarkdownFiles, readMarkdown } from "./lib/openMarkdown";
+import { PromptModal } from "./components/PromptModal";
 import {
   pickWorkspaceFile,
   scanWorkspaceMarkdown,
@@ -50,6 +53,7 @@ import {
   type DocImageRef,
 } from "./lib/parseDocMeta";
 import {
+  clearAllPins,
   getPinnedPaths,
   retargetPinnedPath,
   sortWithPins,
@@ -57,6 +61,8 @@ import {
 } from "./lib/pinsStore";
 import {
   addRecentFile,
+  addRecentFiles,
+  clearRecentExceptPins,
   getRecentFiles,
   removeRecentFile,
   retargetRecentFile,
@@ -70,7 +76,11 @@ import {
   retargetSoftBreakPath,
   toggleSoftBreakPath,
 } from "./lib/softBreaks";
-import { retargetPreviewCache, warmPreviewCache } from "./lib/previewCache";
+import {
+  getFileTimes,
+  retargetPreviewCache,
+  warmPreviewCache,
+} from "./lib/previewCache";
 import "./App.css";
 
 type CenterMode =
@@ -107,6 +117,13 @@ function App() {
   const [forceOpenGroups, setForceOpenGroups] = useState(false);
   const [workspaceScan, setWorkspaceScan] = useState<WorkspaceScanResult | null>(null);
   const [workspaceImportBusy, setWorkspaceImportBusy] = useState(false);
+  const [pendingGroupRename, setPendingGroupRename] = useState<{
+    groupId: string;
+    name: string;
+    reason: "create" | "rename";
+    fileCount?: number;
+  } | null>(null);
+  const [sortingGroup, setSortingGroup] = useState(false);
   const [docImages, setDocImages] = useState<DocImageRef[]>([]);
   const [missingPaths, setMissingPaths] = useState<Set<string>>(() => new Set());
   const [liveNotice, setLiveNotice] = useState<string | null>(null);
@@ -347,15 +364,77 @@ function App() {
 
   const handleOpen = useCallback(async () => {
     try {
-      const path = await pickMarkdownFile();
-      if (path) {
-        await openPath(path, { addToRecent: true });
+      const paths = await pickMarkdownFiles();
+      if (paths.length === 0) {
+        return;
       }
+      if (paths.length === 1) {
+        await openPath(paths[0], { addToRecent: true });
+        return;
+      }
+
+      const tempName = `Opened files (${paths.length})`;
+      const nextGroups = await createFileGroup(tempName, paths);
+      const created = nextGroups[0];
+      const recent = await addRecentFiles(paths);
+      setRecentFiles(recent);
+      setGroups(nextGroups);
+      setLeftTab("groups");
+      if (created) {
+        setCenterMode({ kind: "group", groupId: created.id });
+        setPendingGroupRename({
+          groupId: created.id,
+          name: created.name,
+          reason: "create",
+          fileCount: paths.length,
+        });
+      }
+      setLiveNotice(`Opened ${paths.length} files as a group`);
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
       setError(message);
     }
   }, [openPath]);
+
+  const handleConfirmGroupRename = useCallback(
+    async (name: string) => {
+      if (!pendingGroupRename) {
+        return;
+      }
+      const { groupId } = pendingGroupRename;
+      setPendingGroupRename(null);
+      if (name === pendingGroupRename.name) {
+        return;
+      }
+      const next = await renameFileGroup(groupId, name);
+      setGroups(next);
+      setLiveNotice(`Group renamed to ${name}`);
+    },
+    [pendingGroupRename],
+  );
+
+  const handleCancelGroupRename = useCallback(() => {
+    setPendingGroupRename(null);
+  }, []);
+
+  const handleClearRecent = useCallback(async () => {
+    const next = await clearRecentExceptPins(pinnedPaths);
+    setRecentFiles(next);
+    setLiveNotice(
+      pinnedPaths.length > 0
+        ? "Cleared recent files (pins kept)"
+        : "Cleared recent files",
+    );
+  }, [pinnedPaths]);
+
+  const handleUnpinAll = useCallback(async () => {
+    if (pinnedPaths.length === 0) {
+      return;
+    }
+    const next = await clearAllPins();
+    setPinnedPaths(next);
+    setLiveNotice("Unpinned all files");
+  }, [pinnedPaths.length]);
 
   const handleOpenWorkspace = useCallback(async () => {
     try {
@@ -615,6 +694,103 @@ function App() {
     setGroups(next);
   }, []);
 
+  const handleReorderGroup = useCallback(
+    async (groupId: string, orderedPaths: string[]) => {
+      const group = groups.find((g) => g.id === groupId);
+      if (!group || orderedPaths.length === 0) {
+        return;
+      }
+      if (group.paths.join("\0") === orderedPaths.join("\0")) {
+        return;
+      }
+      const next = await setGroupPaths(groupId, orderedPaths);
+      setGroups(next);
+    },
+    [groups],
+  );
+
+  const handleSortGroup = useCallback(
+    async (groupId: string, by: "name" | "mtime" | "created") => {
+      const group = groups.find((g) => g.id === groupId);
+      if (!group || group.paths.length < 2) {
+        return;
+      }
+      setSortingGroup(true);
+      try {
+        const ranked = await Promise.all(
+          group.paths.map(async (path) => {
+            const times = await getFileTimes(path);
+            return {
+              path,
+              name: fileNameFromPath(path).toLowerCase(),
+              mtime: times?.mtimeMs ?? 0,
+              created: times?.createdMs ?? 0,
+              missing: times === null,
+            };
+          }),
+        );
+        ranked.sort((a, b) => {
+          if (a.missing !== b.missing) {
+            return a.missing ? 1 : -1;
+          }
+          if (by === "name") {
+            return a.name.localeCompare(b.name, undefined, { numeric: true });
+          }
+          const delta = by === "mtime" ? b.mtime - a.mtime : b.created - a.created;
+          if (delta !== 0) {
+            return delta;
+          }
+          return a.name.localeCompare(b.name, undefined, { numeric: true });
+        });
+        const next = await setGroupPaths(
+          groupId,
+          ranked.map((item) => item.path),
+        );
+        setGroups(next);
+        setLiveNotice(
+          by === "name"
+            ? "Sorted by name"
+            : by === "mtime"
+              ? "Sorted by last edited"
+              : "Sorted by date created",
+        );
+      } catch (err) {
+        console.error(err);
+        setLiveNotice("Could not sort this group");
+      } finally {
+        setSortingGroup(false);
+      }
+    },
+    [groups],
+  );
+
+  const handleAddFilesToGroup = useCallback(async (groupId: string) => {
+    try {
+      const paths = await pickMarkdownFiles();
+      if (paths.length === 0) {
+        return;
+      }
+      const existing = new Set(
+        groups.find((g) => g.id === groupId)?.paths ?? [],
+      );
+      const addedCount = paths.filter((path) => !existing.has(path)).length;
+      if (addedCount === 0) {
+        setLiveNotice("Those files are already in this group");
+        return;
+      }
+      const next = await addPathsToGroup(groupId, paths);
+      setGroups(next);
+      setLiveNotice(
+        addedCount === 1
+          ? "Added 1 file to the group"
+          : `Added ${addedCount} files to the group`,
+      );
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      setError(message);
+    }
+  }, [groups]);
+
   const handleRemoveFromGroup = useCallback(
     async (groupId: string) => {
       if (!activePath) {
@@ -697,9 +873,12 @@ function App() {
       : null;
 
   const leftWidth = layout.leftCollapsed ? LEFT_COLLAPSED_W : layout.leftWidth;
-  const rightWidth = layout.rightCollapsed
-    ? RIGHT_COLLAPSED_W
-    : layout.rightWidth;
+  const showRightPanel = Boolean(selectedGroup || activePath);
+  const rightWidth = !showRightPanel
+    ? 0
+    : layout.rightCollapsed
+      ? RIGHT_COLLAPSED_W
+      : layout.rightWidth;
 
   const onLeftResize = useCallback((deltaX: number) => {
     setLayout((prev) => {
@@ -733,7 +912,7 @@ function App() {
 
   return (
     <div
-      className="app-shell"
+      className={showRightPanel ? "app-shell" : "app-shell no-right"}
       style={
         {
           "--left-w": `${leftWidth}px`,
@@ -759,6 +938,8 @@ function App() {
         onSelect={(path) => void openPath(path)}
         onRemove={(path) => void handleRemove(path)}
         onRename={(path) => void handleRenameFile(path)}
+        onClearRecent={() => void handleClearRecent()}
+        onUnpinAll={() => void handleUnpinAll()}
         onTabChange={setLeftTab}
         onSelectGroup={handleSelectGroup}
         onCreateGroup={() => void handleCreateGroup()}
@@ -818,6 +999,9 @@ function App() {
             onAddToGroup={(gid, path) => void handleAddPathToGroup(gid, path)}
             onCreateGroupWithPath={(path) => void handleCreateGroupWithPath(path)}
             onRename={(path) => void handleRenameFile(path)}
+            onReorder={(orderedPaths) =>
+              void handleReorderGroup(selectedGroup.id, orderedPaths)
+            }
           />
         ) : (
           <MarkdownPreview
@@ -846,47 +1030,75 @@ function App() {
         )}
       </div>
 
-      {!layout.rightCollapsed ? (
-        <ResizeHandle
-          side="right"
-          onResize={onRightResize}
-          onResizeEnd={onResizeEnd}
-        />
-      ) : (
-        <div className="resize-spacer" />
-      )}
+      {showRightPanel ? (
+        <>
+          {!layout.rightCollapsed ? (
+            <ResizeHandle
+              side="right"
+              onResize={onRightResize}
+              onResizeEnd={onResizeEnd}
+            />
+          ) : (
+            <div className="resize-spacer" />
+          )}
 
-      <RightSidebar
-        collapsed={layout.rightCollapsed}
-        hasDocument={Boolean(activePath && content !== null)}
-        activePath={activePath}
-        pinned={activePath ? pinnedPaths.includes(activePath) : false}
-        softBreaks={softBreaksForActive}
-        isMarkedRecent={isMarkedRecent}
-        groups={groups}
-        membership={membership}
-        linkedDocs={linkedDocs}
-        images={images}
-        forceOpenGroups={forceOpenGroups}
-        onToggleCollapse={() =>
-          void persistLayout({
-            ...layout,
-            rightCollapsed: !layout.rightCollapsed,
-          })
-        }
-        onTogglePin={() => void handleTogglePin()}
-        onToggleSoftBreaks={() => void handleToggleSoftBreaks()}
-        onMarkRecent={() => void handleMarkRecent()}
-        onAddToGroup={(id) => void handleAddToGroup(id)}
-        onCreateAndAddGroup={() => void handleCreateAndAddGroup()}
-        onRemoveFromGroup={(id) => void handleRemoveFromGroup(id)}
-        onOpenLinked={(path) => void openPath(path)}
-        onScrollToImage={(index) => previewRef.current?.scrollToImage(index)}
-        onOpenGroup={handleSelectGroup}
-        onForceOpenGroupsConsumed={() => setForceOpenGroups(false)}
-        exportingPdf={loading.active && loading.label === "Saving preview PDF…"}
-        onExportPdf={() => void handleExportPdf()}
-      />
+          <RightSidebar
+            collapsed={layout.rightCollapsed}
+            hasDocument={Boolean(activePath && content !== null)}
+            activePath={activePath}
+            pinned={activePath ? pinnedPaths.includes(activePath) : false}
+            softBreaks={softBreaksForActive}
+            isMarkedRecent={isMarkedRecent}
+            groups={groups}
+            membership={membership}
+            linkedDocs={linkedDocs}
+            images={images}
+            forceOpenGroups={forceOpenGroups}
+            onToggleCollapse={() =>
+              void persistLayout({
+                ...layout,
+                rightCollapsed: !layout.rightCollapsed,
+              })
+            }
+            onTogglePin={() => void handleTogglePin()}
+            onToggleSoftBreaks={() => void handleToggleSoftBreaks()}
+            onMarkRecent={() => void handleMarkRecent()}
+            onAddToGroup={(id) => void handleAddToGroup(id)}
+            onCreateAndAddGroup={() => void handleCreateAndAddGroup()}
+            onRemoveFromGroup={(id) => void handleRemoveFromGroup(id)}
+            onOpenLinked={(path) => void openPath(path)}
+            onScrollToImage={(index) => previewRef.current?.scrollToImage(index)}
+            onOpenGroup={handleSelectGroup}
+            onForceOpenGroupsConsumed={() => setForceOpenGroups(false)}
+            exportingPdf={loading.active && loading.label === "Saving preview PDF…"}
+            onExportPdf={() => void handleExportPdf()}
+            viewingGroup={Boolean(selectedGroup)}
+            groupName={selectedGroup?.name ?? null}
+            groupFileCount={selectedGroup?.paths.length ?? 0}
+            sortingGroup={sortingGroup}
+            onSortGroup={(by) =>
+              selectedGroup
+                ? void handleSortGroup(selectedGroup.id, by)
+                : undefined
+            }
+            onAddFilesToGroup={() =>
+              selectedGroup
+                ? void handleAddFilesToGroup(selectedGroup.id)
+                : undefined
+            }
+            onRenameGroup={() => {
+              if (!selectedGroup) {
+                return;
+              }
+              setPendingGroupRename({
+                groupId: selectedGroup.id,
+                name: selectedGroup.name,
+                reason: "rename",
+              });
+            }}
+          />
+        </>
+      ) : null}
 
       <WorkspaceImportModal
         open={Boolean(workspaceScan)}
@@ -895,6 +1107,30 @@ function App() {
         busy={workspaceImportBusy}
         onCancel={handleCancelWorkspaceImport}
         onConfirm={(choice) => void handleConfirmWorkspaceImport(choice)}
+      />
+
+      <PromptModal
+        open={Boolean(pendingGroupRename)}
+        title={
+          pendingGroupRename?.reason === "rename"
+            ? "Rename group"
+            : "Name this group"
+        }
+        message={
+          pendingGroupRename?.reason === "create"
+            ? `Created a group with ${pendingGroupRename.fileCount} files. Rename it now, or keep the temporary name.`
+            : undefined
+        }
+        label="Group name"
+        initialValue={pendingGroupRename?.name ?? ""}
+        confirmLabel="Save name"
+        cancelLabel={
+          pendingGroupRename?.reason === "rename"
+            ? "Cancel"
+            : "Keep temporary name"
+        }
+        onConfirm={(name) => void handleConfirmGroupRename(name)}
+        onCancel={handleCancelGroupRename}
       />
     </div>
   );

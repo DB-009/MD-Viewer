@@ -8,24 +8,32 @@ function assertTauri(): void {
   }
 }
 
-export async function pickMarkdownFile(): Promise<string | null> {
+const MARKDOWN_FILTER = {
+  name: "Markdown",
+  extensions: ["md", "markdown", "mdown", "mkd"],
+};
+
+/** Pick one or more markdown files. Empty array means cancelled. */
+export async function pickMarkdownFiles(): Promise<string[]> {
   assertTauri();
   const selected = await open({
-    multiple: false,
+    multiple: true,
     directory: false,
-    filters: [
-      {
-        name: "Markdown",
-        extensions: ["md", "markdown", "mdown", "mkd"],
-      },
-    ],
+    filters: [MARKDOWN_FILTER],
   });
 
-  if (selected === null || Array.isArray(selected)) {
-    return null;
+  if (selected === null) {
+    return [];
   }
+  const paths = Array.isArray(selected) ? selected : [selected];
+  // Native multi-select often returns last-clicked first; reverse so first picked stays first.
+  return paths.length > 1 ? [...paths].reverse() : paths;
+}
 
-  return selected;
+/** @deprecated Prefer pickMarkdownFiles — kept for single-file call sites. */
+export async function pickMarkdownFile(): Promise<string | null> {
+  const paths = await pickMarkdownFiles();
+  return paths[0] ?? null;
 }
 
 export async function readMarkdown(path: string): Promise<string> {

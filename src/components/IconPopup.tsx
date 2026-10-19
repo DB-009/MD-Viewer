@@ -4,6 +4,7 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  type MouseEvent,
   type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
@@ -18,6 +19,7 @@ type IconPopupProps = {
   active?: boolean;
   onOpen: () => void;
   onClose: () => void;
+  onContextMenu?: (event: MouseEvent<HTMLButtonElement>) => void;
   children: ReactNode;
 };
 
@@ -30,6 +32,7 @@ export function IconPopup({
   active = false,
   onOpen,
   onClose,
+  onContextMenu,
   children,
 }: IconPopupProps) {
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -110,6 +113,7 @@ export function IconPopup({
             onOpen();
           }
         }}
+        onContextMenu={onContextMenu}
       >
         {icon}
       </button>

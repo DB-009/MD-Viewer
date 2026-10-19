@@ -32,6 +32,38 @@
   margin-bottom: 18px;
 }
 
+.confirm-modal-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 18px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.confirm-modal-field input {
+  appearance: none;
+  border: 1px solid var(--border-button);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--text-strong);
+  padding: 8px 10px;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.confirm-modal-field input:focus {
+  outline: 2px solid color-mix(in srgb, var(--link) 45%, transparent);
+  outline-offset: 1px;
+  border-color: var(--link);
+}
+
+.confirm-modal-confirm:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
 .confirm-modal-body strong {
   color: var(--text-strong);
   word-break: break-word;

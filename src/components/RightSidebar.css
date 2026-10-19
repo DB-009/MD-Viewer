@@ -121,31 +121,44 @@
 
 .add-group-menu {
   margin-top: 6px;
+  padding: 6px;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: 10px;
   background: var(--bg-button);
   overflow: hidden;
   display: flex;
   flex-direction: column;
+  gap: 2px;
+  box-shadow: 0 10px 28px color-mix(in srgb, #000 22%, transparent);
 }
 
+.add-group-item,
 .add-group-option {
   appearance: none;
   border: 0;
   background: transparent;
   color: var(--text);
+  padding: 8px 10px;
+  border-radius: 7px;
+  cursor: pointer;
+  text-align: left;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.add-group-item:hover,
+.add-group-option:hover:not(:disabled) {
+  background: var(--bg-recent-hover);
+  color: var(--text-strong);
+}
+
+.add-group-option {
   display: grid;
   grid-template-columns: 16px 1fr;
   align-items: center;
   gap: 8px;
-  padding: 9px 10px;
-  cursor: pointer;
-  text-align: left;
   font-size: 12px;
-}
-
-.add-group-option:hover:not(:disabled) {
-  background: var(--bg-recent-hover);
+  font-weight: 600;
 }
 
 .add-group-option:disabled {

@@ -109,15 +109,28 @@ export function setSessionPreview(entry: SessionCardPreview): void {
 }
 
 export async function getFileMtimeMs(path: string): Promise<number | null> {
+  const times = await getFileTimes(path);
+  return times?.mtimeMs ?? null;
+}
+
+export type FileTimes = {
+  mtimeMs: number;
+  createdMs: number;
+};
+
+export async function getFileTimes(path: string): Promise<FileTimes | null> {
   if (!isTauri()) {
-    return Date.now();
+    const now = Date.now();
+    return { mtimeMs: now, createdMs: now };
   }
   try {
     const info = await stat(path);
     if (!info.isFile && !info.isSymlink) {
       return null;
     }
-    return info.mtime?.getTime() ?? 0;
+    const mtimeMs = info.mtime?.getTime() ?? 0;
+    const createdMs = info.birthtime?.getTime() ?? mtimeMs;
+    return { mtimeMs, createdMs };
   } catch {
     return null;
   }

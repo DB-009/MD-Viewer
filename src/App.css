@@ -5,20 +5,22 @@
   --text-strong: #0f1419;
   --text-muted: #6e7781;
   --text-subtle: #57606a;
-  --bg-app: #f0f2f5;
-  --bg-sidebar: linear-gradient(180deg, #f7f8fa 0%, #eef1f5 100%);
+  --bg-app: #e6e9ee;
+  --bg-sidebar: linear-gradient(180deg, #eceff3 0%, #e6e9ee 100%);
   --bg-preview: #ffffff;
   --bg-path: #fafbfc;
   --bg-button: #ffffff;
   --bg-button-hover: #f6f8fa;
   --bg-button-active: #eef1f5;
   --bg-recent-active: #dde7f5;
-  --bg-recent-hover: #e7ebf0;
-  --bg-code: #f3f5f7;
-  --bg-pre: #f6f8fa;
-  --bg-table-head: #f6f8fa;
-  --bg-table-alt: #fafbfc;
+  --bg-list-item: #ffffff;
+  --bg-recent-hover: #d0d6de;
+  --bg-code: #dde1e7;
+  --bg-pre: #e1e5eb;
+  --bg-table-head: #dde1e7;
+  --bg-table-alt: #eef1f5;
   --bg-loading: #eef2f6;
+  --bg-doc-frame: #d5dae1;
   --border: #d8dee4;
   --border-soft: #eaeef2;
   --border-button: #c9d1d9;
@@ -50,12 +52,14 @@
   --bg-button-hover: #30363d;
   --bg-button-active: #3d444d;
   --bg-recent-active: #1f3a5f;
+  --bg-list-item: transparent;
   --bg-recent-hover: #21262d;
   --bg-code: #21262d;
   --bg-pre: #161b22;
   --bg-table-head: #161b22;
   --bg-table-alt: #12171e;
   --bg-loading: #21262d;
+  --bg-doc-frame: #010409;
   --border: #30363d;
   --border-soft: #21262d;
   --border-button: #30363d;
@@ -112,6 +116,10 @@ button {
   height: 100%;
   min-height: 0;
   min-width: 0;
+}
+
+.app-shell.no-right {
+  grid-template-columns: var(--left-w, 280px) 5px minmax(0, 1fr);
 }
 
 .pane {
@@ -179,7 +187,8 @@ button {
   body.print-preview .resize-handle,
   body.print-preview .preview-bar,
   body.print-preview .live-banner,
-  body.print-preview .loading-overlay {
+  body.print-preview .loading-overlay,
+  body.print-preview .mermaid-fullscreen-btn {
     display: none !important;
   }
 

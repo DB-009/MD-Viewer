@@ -4,9 +4,10 @@ import {
   useImperativeHandle,
   useMemo,
   useRef,
+  type HTMLAttributes,
   type ImgHTMLAttributes,
 } from "react";
-import ReactMarkdown from "react-markdown";
+import ReactMarkdown, { type Options } from "react-markdown";
 import remarkBreaks from "remark-breaks";
 import remarkGfm from "remark-gfm";
 import rehypeHighlight from "rehype-highlight";
@@ -15,7 +16,12 @@ import githubDark from "highlight.js/styles/github-dark.css?url";
 import { resolveImageSrc } from "../lib/resolveImageSrc";
 import type { DocImageRef } from "../lib/parseDocMeta";
 import type { Theme } from "../lib/theme";
+import { MermaidBlock, mermaidSourceFromPre } from "./MermaidBlock";
 import "./MarkdownPreview.css";
+
+const rehypePlugins: Options["rehypePlugins"] = [
+  [rehypeHighlight, { plainText: ["mermaid"] }],
+];
 
 export type MarkdownPreviewHandle = {
   scrollToImage: (index: number) => void;
@@ -153,6 +159,10 @@ export const MarkdownPreview = forwardRef<
       img: (props: ImgHTMLAttributes<HTMLImageElement>) => (
         <MarkdownImage {...props} markdownFilePath={filePath} />
       ),
+      pre: ({ node, ...props }: HTMLAttributes<HTMLPreElement> & { node?: unknown }) => {
+        const mermaid = mermaidSourceFromPre(node);
+        return mermaid !== null ? <MermaidBlock code={mermaid} /> : <pre {...props} />;
+      },
     }),
     [filePath],
   );
@@ -222,7 +232,7 @@ export const MarkdownPreview = forwardRef<
       <article className="markdown-body" ref={bodyRef}>
         <ReactMarkdown
           remarkPlugins={remarkPlugins}
-          rehypePlugins={[rehypeHighlight]}
+          rehypePlugins={rehypePlugins}
           components={components}
           urlTransform={(url) => url}
         >
