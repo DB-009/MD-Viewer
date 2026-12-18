@@ -6,7 +6,7 @@
   background: var(--bg-sidebar);
   overflow: hidden;
   height: 100%;
-  border-left: 1px solid var(--border);
+  border-left: 1px solid hsl(var(--border));
 }
 
 .right-sidebar.collapsed {
@@ -122,7 +122,7 @@
 .add-group-menu {
   margin-top: 6px;
   padding: 6px;
-  border: 1px solid var(--border);
+  border: 1px solid hsl(var(--border));
   border-radius: 10px;
   background: var(--bg-button);
   overflow: hidden;
@@ -235,7 +235,7 @@
 }
 
 .right-row-x:hover {
-  color: var(--danger);
+  color: hsl(var(--danger));
   background: var(--danger-bg);
 }
 
@@ -295,7 +295,7 @@
 
 .right-thumb {
   appearance: none;
-  border: 1px solid var(--border);
+  border: 1px solid hsl(var(--border));
   background: var(--bg-code);
   border-radius: 8px;
   padding: 0;
@@ -333,4 +333,43 @@
 .right-thumb-fallback svg {
   width: 20px;
   height: 20px;
+}
+
+.right-outline {
+  display: flex;
+  flex-direction: column;
+  border-left: 1px solid hsl(var(--border));
+  margin: 2px 0 2px 6px;
+}
+
+.right-outline-item {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  text-align: left;
+  font: inherit;
+  font-size: 12.5px;
+  padding: 4px 8px 4px 12px;
+  margin-left: -1px;
+  border-left: 2px solid transparent;
+  cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.right-outline-item.level-1 {
+  font-weight: 600;
+  color: var(--text);
+}
+
+.right-outline-item.level-3 {
+  padding-left: 24px;
+}
+
+.right-outline-item:hover {
+  color: var(--text-strong);
+  border-left-color: var(--link);
+  background: var(--bg-button-hover);
 }

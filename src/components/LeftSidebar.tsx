@@ -7,6 +7,7 @@ import {
   ClockIcon,
   FolderIcon,
   NewFileIcon,
+  PaletteIcon,
   PanelLeftIcon,
   PinIcon,
   PlusIcon,
@@ -35,6 +36,7 @@ type LeftSidebarProps = {
   missingPaths: Set<string>;
   theme: Theme;
   onThemeChange: (theme: Theme) => void;
+  onOpenAppearance: () => void;
   onOpen: () => void;
   onOpenWorkspace: () => void;
   onSelect: (path: string) => void;
@@ -107,6 +109,7 @@ export function LeftSidebar({
   missingPaths,
   theme,
   onThemeChange,
+  onOpenAppearance,
   onOpen,
   onOpenWorkspace,
   onSelect,
@@ -253,6 +256,16 @@ export function LeftSidebar({
         <button
           type="button"
           className="icon-rail-btn"
+          aria-label="Appearance"
+          data-tooltip="Appearance"
+          onClick={onOpenAppearance}
+        >
+          <PaletteIcon />
+        </button>
+
+        <button
+          type="button"
+          className="icon-rail-btn"
           aria-label="Open MD file(s)"
           data-tooltip="Open MD file(s)"
           onClick={onOpen}
@@ -371,7 +384,18 @@ export function LeftSidebar({
           </button>
         </div>
         <div className="sidebar-controls">
-          <ThemeToggle theme={theme} onChange={onThemeChange} />
+          <div className="sidebar-theme-row">
+            <ThemeToggle theme={theme} onChange={onThemeChange} />
+            <button
+              type="button"
+              className="sidebar-icon-btn sidebar-appearance-btn"
+              aria-label="Appearance"
+              title="Appearance"
+              onClick={onOpenAppearance}
+            >
+              <PaletteIcon />
+            </button>
+          </div>
           <div className="open-button-stack">
             <button type="button" className="open-button" onClick={onOpen}>
               <NewFileIcon />

@@ -115,7 +115,7 @@
   min-height: var(--card-height);
   max-width: var(--card-width);
   max-height: var(--card-height);
-  border: 1px solid var(--border);
+  border: 1px solid hsl(var(--border));
   background: var(--bg-button);
   border-radius: 10px;
   padding: 0;
@@ -190,21 +190,21 @@
 }
 
 .group-card.missing {
-  border-color: color-mix(in srgb, var(--danger) 55%, var(--border));
+  border-color: color-mix(in srgb, hsl(var(--danger)) 55%, hsl(var(--border)));
   background: var(--danger-bg);
 }
 
 .group-card.missing:hover {
-  border-color: var(--danger);
+  border-color: hsl(var(--danger));
   background: var(--danger-bg);
 }
 
 .group-card.missing .group-card-name {
-  color: var(--danger);
+  color: hsl(var(--danger));
 }
 
 .group-card-fallback.missing {
-  color: var(--danger);
+  color: hsl(var(--danger));
   background: color-mix(in srgb, var(--danger-bg) 70%, var(--bg-code));
 }
 
@@ -218,9 +218,9 @@
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--danger);
-  background: color-mix(in srgb, var(--danger) 14%, transparent);
-  border: 1px solid color-mix(in srgb, var(--danger) 35%, transparent);
+  color: hsl(var(--danger));
+  background: color-mix(in srgb, hsl(var(--danger)) 14%, transparent);
+  border: 1px solid color-mix(in srgb, hsl(var(--danger)) 35%, transparent);
 }
 
 .group-card-thumb {
@@ -268,7 +268,7 @@
   padding: 16px 14px 20px;
   box-sizing: border-box;
   background: var(--bg-preview);
-  border: 1px solid var(--border);
+  border: 1px solid hsl(var(--border));
   border-bottom: 0;
   border-radius: 3px 3px 0 0;
   overflow: hidden;
@@ -294,7 +294,7 @@
   height: 1px;
   margin: 2px 0 6px;
   border-radius: 0;
-  background: var(--border);
+  background: hsl(var(--border));
   animation: none;
 }
 

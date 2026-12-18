@@ -7,13 +7,24 @@ import "./WorkspaceImportModal.css";
 
 type Mode = "new" | "existing";
 
+/** "open": a single dropped document opened without adding it to a group. */
+export type ImportChoice =
+  | { mode: "new"; name: string }
+  | { mode: "existing"; groupId: string }
+  | { mode: "open" };
+
+/** A drop that found exactly one document: grouping is optional. */
+export function isSingleDocDrop(scan: WorkspaceScanResult | null): boolean {
+  return scan?.source === "drop" && scan.markdownPaths.length === 1;
+}
+
 type WorkspaceImportModalProps = {
   open: boolean;
   scan: WorkspaceScanResult | null;
   groups: FileGroup[];
   busy?: boolean;
   onCancel: () => void;
-  onConfirm: (choice: { mode: "new"; name: string } | { mode: "existing"; groupId: string }) => void;
+  onConfirm: (choice: ImportChoice) => void;
 };
 
 export function WorkspaceImportModal({
@@ -28,6 +39,7 @@ export function WorkspaceImportModal({
   const [mode, setMode] = useState<Mode>("new");
   const [newName, setNewName] = useState("");
   const [groupId, setGroupId] = useState("");
+  const [addToGroup, setAddToGroup] = useState(false);
 
   useEffect(() => {
     if (!open || !scan) {
@@ -36,6 +48,7 @@ export function WorkspaceImportModal({
     setMode("new");
     setNewName(scan.workspaceName);
     setGroupId(groups[0]?.id ?? "");
+    setAddToGroup(false);
   }, [open, scan, groups]);
 
   useEffect(() => {
@@ -55,10 +68,12 @@ export function WorkspaceImportModal({
     return null;
   }
 
+  const singleDoc = isSingleDocDrop(scan);
+  const choosingGroup = !singleDoc || addToGroup;
   const canSubmit =
     !busy &&
     scan.markdownPaths.length > 0 &&
-    (mode === "new" ? newName.trim().length > 0 : Boolean(groupId));
+    (!choosingGroup || (mode === "new" ? newName.trim().length > 0 : Boolean(groupId)));
 
   const previewPaths = scan.markdownPaths.slice(0, 8);
 
@@ -79,14 +94,53 @@ export function WorkspaceImportModal({
         aria-labelledby={titleId}
         onMouseDown={(event) => event.stopPropagation()}
       >
-        <h2 id={titleId}>Import workspace files</h2>
+        <h2 id={titleId}>
+          {singleDoc
+            ? "Open dropped document"
+            : scan.source === "drop"
+              ? "Import dropped files"
+              : "Import workspace files"}
+        </h2>
         <p className="workspace-modal-summary">
           Found <strong>{scan.markdownPaths.length}</strong> markdown file
-          {scan.markdownPaths.length === 1 ? "" : "s"} across{" "}
-          <strong>{scan.rootFolders.length}</strong> folder
-          {scan.rootFolders.length === 1 ? "" : "s"} in{" "}
-          <strong>{scan.workspaceName}</strong>.
+          {scan.markdownPaths.length === 1 ? "" : "s"}
+          {scan.rootFolders.length > 0 ? (
+            <>
+              {" "}across <strong>{scan.rootFolders.length}</strong> folder
+              {scan.rootFolders.length === 1 ? "" : "s"}
+            </>
+          ) : null}
+          {scan.source === "drop" ? "." : (
+            <>
+              {" "}in <strong>{scan.workspaceName}</strong>.
+            </>
+          )}
         </p>
+
+        {scan.imageStats && scan.imageStats.referenced > 0 ? (
+          <p
+            className={
+              scan.imageStats.missing > 0
+                ? "workspace-modal-images has-missing"
+                : "workspace-modal-images"
+            }
+            title={
+              scan.imageStats.docsWithMissing.length > 0
+                ? `Missing images in:\n${scan.imageStats.docsWithMissing.map(fileNameFromPath).join("\n")}`
+                : undefined
+            }
+          >
+            <strong>{scan.imageStats.found}</strong> of {scan.imageStats.referenced} linked image
+            {scan.imageStats.referenced === 1 ? "" : "s"} found
+            {scan.imageStats.missing > 0 ? (
+              <>
+                {" "}· <strong>{scan.imageStats.missing}</strong> missing in{" "}
+                {scan.imageStats.docsWithMissing.length} document
+                {scan.imageStats.docsWithMissing.length === 1 ? "" : "s"}
+              </>
+            ) : null}
+          </p>
+        ) : null}
 
         {scan.markdownPaths.length === 0 ? (
           <p className="workspace-modal-empty">No markdown files were found.</p>
@@ -105,56 +159,70 @@ export function WorkspaceImportModal({
           </ul>
         )}
 
-        <fieldset className="workspace-modal-choice" disabled={busy || scan.markdownPaths.length === 0}>
-          <legend>Add files to</legend>
-          <label className="workspace-modal-option">
+        {singleDoc ? (
+          <label className="workspace-modal-option workspace-modal-checkbox">
             <input
-              type="radio"
-              name="workspace-import-mode"
-              checked={mode === "new"}
-              onChange={() => setMode("new")}
+              type="checkbox"
+              checked={addToGroup}
+              onChange={(event) => setAddToGroup(event.target.checked)}
+              disabled={busy}
             />
-            <span>Create new group</span>
+            <span>Also add it to a file group</span>
           </label>
-          {mode === "new" ? (
-            <input
-              type="text"
-              className="workspace-modal-input"
-              value={newName}
-              onChange={(event) => setNewName(event.target.value)}
-              placeholder="Group name"
-              autoFocus
-            />
-          ) : null}
+        ) : null}
 
-          <label className="workspace-modal-option">
-            <input
-              type="radio"
-              name="workspace-import-mode"
-              checked={mode === "existing"}
-              onChange={() => setMode("existing")}
-              disabled={groups.length === 0}
-            />
-            <span>Existing group</span>
-          </label>
-          {mode === "existing" ? (
-            groups.length === 0 ? (
-              <p className="workspace-modal-hint">No groups yet — create a new one.</p>
-            ) : (
-              <select
-                className="workspace-modal-select"
-                value={groupId}
-                onChange={(event) => setGroupId(event.target.value)}
-              >
-                {groups.map((group) => (
-                  <option key={group.id} value={group.id}>
-                    {group.name} ({group.paths.length})
-                  </option>
-                ))}
-              </select>
-            )
-          ) : null}
-        </fieldset>
+        {choosingGroup ? (
+          <fieldset className="workspace-modal-choice" disabled={busy || scan.markdownPaths.length === 0}>
+            <legend>Add files to</legend>
+            <label className="workspace-modal-option">
+              <input
+                type="radio"
+                name="workspace-import-mode"
+                checked={mode === "new"}
+                onChange={() => setMode("new")}
+              />
+              <span>Create new group</span>
+            </label>
+            {mode === "new" ? (
+              <input
+                type="text"
+                className="workspace-modal-input"
+                value={newName}
+                onChange={(event) => setNewName(event.target.value)}
+                placeholder="Group name"
+                autoFocus
+              />
+            ) : null}
+
+            <label className="workspace-modal-option">
+              <input
+                type="radio"
+                name="workspace-import-mode"
+                checked={mode === "existing"}
+                onChange={() => setMode("existing")}
+                disabled={groups.length === 0}
+              />
+              <span>Existing group</span>
+            </label>
+            {mode === "existing" ? (
+              groups.length === 0 ? (
+                <p className="workspace-modal-hint">No groups yet — create a new one.</p>
+              ) : (
+                <select
+                  className="workspace-modal-select"
+                  value={groupId}
+                  onChange={(event) => setGroupId(event.target.value)}
+                >
+                  {groups.map((group) => (
+                    <option key={group.id} value={group.id}>
+                      {group.name} ({group.paths.length})
+                    </option>
+                  ))}
+                </select>
+              )
+            ) : null}
+          </fieldset>
+        ) : null}
 
         <div className="workspace-modal-actions">
           <button
@@ -170,14 +238,22 @@ export function WorkspaceImportModal({
             className="workspace-modal-confirm"
             disabled={!canSubmit}
             onClick={() => {
-              if (mode === "new") {
+              if (!choosingGroup) {
+                onConfirm({ mode: "open" });
+              } else if (mode === "new") {
                 onConfirm({ mode: "new", name: newName.trim() });
               } else if (groupId) {
                 onConfirm({ mode: "existing", groupId });
               }
             }}
           >
-            {busy ? "Importing…" : "Add to group"}
+            {busy
+              ? "Importing…"
+              : singleDoc
+                ? addToGroup
+                  ? "Open & add to group"
+                  : "Open document"
+                : "Add to group"}
           </button>
         </div>
       </div>

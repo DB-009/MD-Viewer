@@ -13,7 +13,7 @@
   width: min(460px, 100%);
   border-radius: 12px;
   background: var(--bg-button);
-  border: 1px solid var(--border);
+  border: 1px solid hsl(var(--border));
   box-shadow: 0 18px 48px rgba(0, 0, 0, 0.4);
   padding: 18px 18px 14px;
 }
@@ -51,7 +51,7 @@
   max-height: 140px;
   overflow: auto;
   border-radius: 8px;
-  border: 1px solid var(--border);
+  border: 1px solid hsl(var(--border));
   background: var(--bg);
   font-size: 12px;
   color: var(--text-muted);
@@ -159,4 +159,24 @@
 .workspace-modal-confirm:disabled {
   opacity: 0.55;
   cursor: not-allowed;
+}
+
+.workspace-modal-images {
+  margin: -4px 0 12px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  font-size: 12.5px;
+  color: hsl(var(--success));
+  background: hsl(var(--success) / 0.12);
+}
+
+.workspace-modal-images.has-missing {
+  color: hsl(var(--warning));
+  background: hsl(var(--warning) / 0.12);
+  cursor: help;
+}
+
+.workspace-modal-checkbox {
+  display: flex;
+  margin: 0 0 14px;
 }

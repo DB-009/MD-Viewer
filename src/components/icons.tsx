@@ -361,3 +361,36 @@ export function LineBreakIcon({ className }: IconProps) {
     </svg>
   );
 }
+
+/** Painter's palette — appearance settings. */
+export function PaletteIcon({ className }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} aria-hidden="true">
+      <path
+        d="M12 3.25a8.75 8.75 0 0 0 0 17.5c1.1 0 1.75-.8 1.75-1.6 0-.45-.2-.8-.45-1.1-.25-.3-.45-.65-.45-1.1 0-.9.75-1.6 1.65-1.6h1.9a4.85 4.85 0 0 0 4.85-4.85c0-4.05-4.15-7.25-9.25-7.25Z"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.75"
+        strokeLinejoin="round"
+      />
+      <circle cx="7.6" cy="11.4" r="1.25" fill="currentColor" />
+      <circle cx="10.4" cy="7.4" r="1.25" fill="currentColor" />
+      <circle cx="15.1" cy="7.6" r="1.25" fill="currentColor" />
+    </svg>
+  );
+}
+
+export function CheckIcon({ className }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} aria-hidden="true">
+      <path
+        d="m5 12.5 4.5 4.5L19 7.5"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2.25"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}

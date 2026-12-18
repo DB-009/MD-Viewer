@@ -19,7 +19,7 @@
   min-height: 0;
   overflow: hidden;
   background: var(--bg-preview);
-  border: 1px solid var(--border);
+  border: 1px solid hsl(var(--border));
   border-bottom: 0;
   border-radius: 3px 3px 0 0;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
@@ -40,7 +40,7 @@
   color: var(--text);
   font-size: 15px;
   line-height: 1.55;
-  font-family: "Segoe UI", "IBM Plex Sans", "Helvetica Neue", sans-serif;
+  font-family: "Inter Variable", "Segoe UI", system-ui, sans-serif;
 }
 
 .doc-page-body > :first-child {
@@ -59,20 +59,19 @@
   color: var(--text-strong);
 }
 
+/* Same heading treatment as the document (MarkdownPreview.css), tighter spacing. */
 .doc-page-body h1 {
-  font-size: 1.85em;
-  padding-bottom: 0.25em;
-  border-bottom: 1px solid var(--border);
+  font-size: 1.75em;
 }
 
 .doc-page-body h2 {
-  font-size: 1.4em;
-  padding-bottom: 0.2em;
-  border-bottom: 1px solid var(--border-soft);
+  font-size: 1.35em;
+  padding-bottom: 0.3em;
+  border-bottom: 1px solid hsl(var(--border));
 }
 
 .doc-page-body h3 {
-  font-size: 1.15em;
+  font-size: 1.1em;
 }
 
 .doc-page-body p,
@@ -90,46 +89,64 @@
 }
 
 .doc-page-body code {
-  font-family: "Cascadia Code", "JetBrains Mono", Consolas, monospace;
-  font-size: 0.88em;
-  background: var(--bg-code);
+  font-family: "JetBrains Mono Variable", "Cascadia Code", ui-monospace, monospace;
+  font-size: 0.86em;
+  background: var(--prose-fill);
+  border: 1px solid hsl(var(--border));
   padding: 0.1em 0.3em;
-  border-radius: 3px;
+  border-radius: 5px;
 }
 
 .doc-page-body pre {
-  background: var(--bg-pre);
-  border: 1px solid var(--border-soft);
-  border-radius: 6px;
+  background: var(--prose-code-bg);
+  border: 1px solid hsl(var(--border));
+  border-radius: 10px;
   padding: 10px 12px;
   overflow: hidden;
 }
 
 .doc-page-body pre code {
   background: transparent;
+  border: 0;
   padding: 0;
 }
 
 .doc-page-body table {
-  border-collapse: collapse;
   width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  border: 1px solid hsl(var(--border));
+  border-radius: 10px;
   font-size: 0.9em;
 }
 
 .doc-page-body th,
 .doc-page-body td {
-  border: 1px solid var(--border);
+  border-bottom: 1px solid hsl(var(--border));
   padding: 5px 8px;
+  text-align: left;
 }
 
 .doc-page-body th {
-  background: var(--bg-table-head);
+  background: var(--prose-panel);
+  color: hsl(var(--muted-foreground));
+  font-weight: 600;
+}
+
+.doc-page-body tr:last-child td {
+  border-bottom: 0;
 }
 
 .doc-page-body blockquote {
-  padding: 0 0.9em;
-  color: var(--text-subtle);
-  border-left: 3px solid var(--border-quote);
+  padding: 0.5em 0.9em;
+  color: hsl(var(--foreground));
+  background: var(--prose-accent-soft);
+  border-left: 3px solid hsl(var(--primary));
+  border-radius: 0 8px 8px 0;
+}
+
+.doc-page-body blockquote > :last-child {
+  margin-bottom: 0;
 }
 
 .doc-page-body img {
@@ -140,6 +157,6 @@
 
 .doc-page-body hr {
   border: 0;
-  border-top: 1px solid var(--border);
+  border-top: 1px solid hsl(var(--border));
   margin: 1.1em 0;
 }

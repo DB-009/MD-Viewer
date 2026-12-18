@@ -22,3 +22,7 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Local AI session notes (not published)
+CLAUDE.md
+docs/HANDOFF.md

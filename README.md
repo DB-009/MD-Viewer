@@ -8,12 +8,18 @@ Made by **DB009**.
 
 - Open markdown files (`.md`, `.markdown`, `.mdown`, `.mkd`) via the native file dialog
 - **Open Workspace file** — pick a folder (or workspace root) and import discovered markdown into a new or existing file group
-- GitHub Flavored Markdown preview — tables, task lists, strikethrough, and more
+- **Drag and drop** files or folders onto the window — a single document opens directly; folders and multi-file drops (including `.code-workspace` files) go to the import window, which also reports referenced images found / missing on disk. Grouping is optional when only one document is found
+- GitHub Flavored Markdown preview — tables, task lists, strikethrough, footnotes, and more
+- Safe inline HTML — `<details>` / `<summary>`, `<kbd>`, `<mark>`, `<sub>` / `<sup>`, sized images (scripts and unsafe attributes are stripped)
+- YouTube / Vimeo video embeds with an **Open video in browser** fallback link; image links render as link cards
+- Mermaid diagrams (follow the light / dark mode)
+- Document styling matches the MDStash web viewer (tables, blockquotes, code, details), tinted by the accent colour
 - Optional per-document **Break on every newline** mode (single newlines render as hard breaks; standard Markdown soft breaks otherwise)
 - Syntax-highlighted code blocks (light and dark styles)
 - Local images resolved relative to the open file (remote and `data:` URLs supported)
-- **Export as PDF** — saves the rendered preview (no print dialog; no page headers/footers)
-- Light / dark theme toggle (persisted; falls back to system preference)
+- External links open in your default browser
+- **Export as PDF** — saves the rendered preview with selectable text (no print dialog; no page headers/footers)
+- Light / dark / system mode toggle, plus an **Appearance** window (palette button next to the toggle) with accent colours (presets or custom) and app colour palettes — all persisted
 - Open documents **auto-reload** when changed on disk, with a brief status toast
 - Missing files (deleted on disk) are marked with a red **Deleted** status in recent, pinned, and group views
 - Default browser/webview right-click menu is suppressed; custom menus appear only where actions exist
@@ -25,7 +31,7 @@ Made by **DB009**.
 - Document fills the center column and scales with the window (no fixed centered container)
 - Drag handles to resize the left and right sidebars
 - Collapse / expand either sidebar; widths and collapse state are persisted
-- Collapsed left rail: expand, theme, open file, open workspace, pinned / recent / file-group popups (with hover tooltips)
+- Collapsed left rail: expand, theme, appearance, open file, open workspace, pinned / recent / file-group popups (with hover tooltips)
 - Collapsed right rail: expand-only strip
 
 ### Library (left)
@@ -49,6 +55,7 @@ Made by **DB009**.
 - Pin / unpin the open document
 - Add the document to an existing group, or create a new group
 - Accordions with live counts (disabled when empty):
+  - **On this page** — heading outline (H1–H3); click to jump to a section
   - **In groups** — membership; open a group’s card view or remove from a group
   - **Linked documents** — local `.md` links in the file; open them directly
   - **Images** — thumbnails from the rendered preview; click to scroll to that image in the document
@@ -56,7 +63,7 @@ Made by **DB009**.
 
 ## Tech stack
 
-Tauri 2 · React 19 · TypeScript · Vite · `react-markdown` · `remark-gfm` · `remark-breaks` · `rehype-highlight`
+Tauri 2 · React 19 · TypeScript · Vite · `react-markdown` · `remark-gfm` · `remark-breaks` · `rehype-raw` / `rehype-sanitize` · `rehype-highlight` · Mermaid
 
 ## Prerequisites
 

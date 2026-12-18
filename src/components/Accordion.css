@@ -1,5 +1,5 @@
 .accordion {
-  border: 1px solid var(--border);
+  border: 1px solid hsl(var(--border));
   border-radius: 8px;
   background: var(--bg-button);
   overflow: hidden;

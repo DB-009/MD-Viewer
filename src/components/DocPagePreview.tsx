@@ -10,6 +10,7 @@ import {
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { resolveImageSrc } from "../lib/resolveImageSrc";
+import { cardRehypePlugins } from "../lib/markdown/plugins";
 import { MermaidBlock, mermaidSourceFromPre } from "./MermaidBlock";
 import "./DocPagePreview.css";
 
@@ -120,6 +121,7 @@ export function DocPagePreview({ content, filePath }: DocPagePreviewProps) {
           <div className="doc-page-body">
             <ReactMarkdown
               remarkPlugins={[remarkGfm]}
+              rehypePlugins={cardRehypePlugins}
               components={components}
               urlTransform={(url) => url}
             >

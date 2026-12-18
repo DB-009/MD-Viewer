@@ -6,7 +6,7 @@
   background: var(--bg-sidebar);
   overflow: hidden;
   height: 100%;
-  border-right: 1px solid var(--border);
+  border-right: 1px solid hsl(var(--border));
 }
 
 .left-sidebar.collapsed {
@@ -32,7 +32,7 @@
   border-radius: 6px;
   background: var(--bg-button);
   color: var(--text);
-  border: 1px solid var(--border);
+  border: 1px solid hsl(var(--border));
   box-shadow: 0 6px 16px rgba(0, 0, 0, 0.28);
   font-size: 12px;
   font-weight: 600;
@@ -92,6 +92,19 @@
   gap: 8px;
 }
 
+.sidebar-theme-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Same height as the light/dark toggle beside it. */
+.sidebar-appearance-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+}
+
 .sidebar-controls {
   display: flex;
   flex-direction: column;
@@ -99,9 +112,6 @@
   align-items: stretch;
 }
 
-.sidebar-controls .theme-toggle {
-  align-self: flex-start;
-}
 
 .sidebar-header h1 {
   margin: 0;
@@ -265,7 +275,7 @@
 .recent-item.missing .recent-name,
 .recent-item.missing .recent-path,
 .recent-item.missing .recent-pin {
-  color: var(--danger);
+  color: hsl(var(--danger));
 }
 
 .recent-item:not(.active):not(.missing):hover,
@@ -281,13 +291,13 @@
   font-weight: 700;
   letter-spacing: 0.03em;
   text-transform: uppercase;
-  color: var(--danger);
-  background: color-mix(in srgb, var(--danger) 14%, transparent);
-  border: 1px solid color-mix(in srgb, var(--danger) 30%, transparent);
+  color: hsl(var(--danger));
+  background: color-mix(in srgb, hsl(var(--danger)) 14%, transparent);
+  border: 1px solid color-mix(in srgb, hsl(var(--danger)) 30%, transparent);
 }
 
 .missing-inline {
-  color: var(--danger);
+  color: hsl(var(--danger));
   font-weight: 600;
 }
 
@@ -356,7 +366,7 @@
 }
 
 .recent-remove:hover {
-  color: var(--danger);
+  color: hsl(var(--danger));
   background: var(--danger-bg);
 }
 

@@ -4,11 +4,19 @@ import { LeftSidebar, type LeftTab } from "./components/LeftSidebar";
 import { LoadingOverlay } from "./components/LoadingOverlay";
 import {
   MarkdownPreview,
+  type DocHeading,
   type MarkdownPreviewHandle,
 } from "./components/MarkdownPreview";
 import { ResizeHandle } from "./components/ResizeHandle";
 import { RightSidebar } from "./components/RightSidebar";
-import { WorkspaceImportModal } from "./components/WorkspaceImportModal";
+import {
+  WorkspaceImportModal,
+  isSingleDocDrop,
+  type ImportChoice,
+} from "./components/WorkspaceImportModal";
+import { AppearanceModal } from "./components/AppearanceModal";
+import { getCurrentWebview } from "@tauri-apps/api/webview";
+import { classifyDroppedPaths, scanDroppedItems } from "./lib/dropImport";
 import {
   findMissingPaths,
   isModifyWatchEvent,
@@ -70,7 +78,7 @@ import {
 } from "./lib/recentStore";
 import { promptRenameMarkdownFile } from "./lib/renameMarkdown";
 import { isTauri, tauriMissingMessage } from "./lib/tauriEnv";
-import { applyTheme, getStoredTheme, type Theme } from "./lib/theme";
+import { applyTheme, getStoredAppearance, saveAppearance, type Appearance } from "./lib/theme";
 import {
   getSoftBreakPaths,
   retargetSoftBreakPath,
@@ -101,7 +109,11 @@ type LoadingState =
 const LOADING_IDLE: LoadingState = { active: false };
 
 function App() {
-  const [theme, setTheme] = useState<Theme>(() => getStoredTheme());
+  const [appearance, setAppearance] = useState<Appearance>(() => getStoredAppearance());
+  const [appearanceOpen, setAppearanceOpen] = useState(false);
+  /** Files are being dragged over the window (Tauri native drag-and-drop). */
+  const [dropActive, setDropActive] = useState(false);
+  const theme = appearance.theme;
   const [recentFiles, setRecentFiles] = useState<RecentFile[]>([]);
   const [pinnedPaths, setPinnedPaths] = useState<string[]>([]);
   const [softBreakPaths, setSoftBreakPaths] = useState<string[]>([]);
@@ -125,6 +137,7 @@ function App() {
   } | null>(null);
   const [sortingGroup, setSortingGroup] = useState(false);
   const [docImages, setDocImages] = useState<DocImageRef[]>([]);
+  const [docHeadings, setDocHeadings] = useState<DocHeading[]>([]);
   const [missingPaths, setMissingPaths] = useState<Set<string>>(() => new Set());
   const [liveNotice, setLiveNotice] = useState<string | null>(null);
   const [layout, setLayout] = useState<LayoutPrefs>({
@@ -147,8 +160,9 @@ function App() {
   }, [content]);
 
   useEffect(() => {
-    applyTheme(theme);
-  }, [theme]);
+    applyTheme(appearance);
+    saveAppearance(appearance);
+  }, [appearance]);
 
   useEffect(() => {
     const blockDefaultMenu = (event: Event) => {
@@ -484,6 +498,99 @@ function App() {
     }
   }, []);
 
+  /**
+   * Files / folders dropped on the window. One markdown file opens directly
+   * (like Open); anything else is scanned and shown in the import window.
+   */
+  const handleDroppedPaths = useCallback(
+    async (paths: string[]) => {
+      if (paths.length === 0) {
+        return;
+      }
+      if (workspaceScan || loading.active) {
+        setLiveNotice("Finish the current import first");
+        return;
+      }
+      try {
+        const items = await classifyDroppedPaths(paths);
+        const usable =
+          items.folders.length + items.markdownFiles.length + items.workspaceFiles.length;
+        if (usable === 0) {
+          setLiveNotice("Drop markdown files, folders, or a .code-workspace file");
+          return;
+        }
+        if (
+          items.markdownFiles.length === 1 &&
+          items.folders.length === 0 &&
+          items.workspaceFiles.length === 0
+        ) {
+          await openPath(items.markdownFiles[0], { addToRecent: true });
+          return;
+        }
+        setError(null);
+        setLoading({ active: true, label: "Scanning dropped items…" });
+        const scan = await scanDroppedItems(items, (progress) => {
+          setLoading({
+            active: true,
+            label: progress.label,
+            detail: progress.detail,
+            current: progress.current,
+            total: progress.total,
+            countLabel: progress.total ? "documents" : undefined,
+          });
+        });
+        if (scan.markdownPaths.length === 0) {
+          setLiveNotice("No markdown files found in what you dropped");
+          return;
+        }
+        setWorkspaceScan(scan);
+        setLeftTab("groups");
+      } catch (err) {
+        const message = err instanceof Error ? err.message : String(err);
+        setError(message);
+      } finally {
+        setLoading(LOADING_IDLE);
+      }
+    },
+    [loading.active, openPath, workspaceScan],
+  );
+
+  const handleDroppedPathsRef = useRef(handleDroppedPaths);
+  useEffect(() => {
+    handleDroppedPathsRef.current = handleDroppedPaths;
+  }, [handleDroppedPaths]);
+
+  useEffect(() => {
+    if (!inTauri) {
+      return;
+    }
+    let disposed = false;
+    let unlisten: (() => void) | undefined;
+    void getCurrentWebview()
+      .onDragDropEvent((event) => {
+        const payload = event.payload;
+        if (payload.type === "enter") {
+          setDropActive(true);
+        } else if (payload.type === "leave") {
+          setDropActive(false);
+        } else if (payload.type === "drop") {
+          setDropActive(false);
+          void handleDroppedPathsRef.current(payload.paths);
+        }
+      })
+      .then((fn) => {
+        if (disposed) {
+          fn();
+        } else {
+          unlisten = fn;
+        }
+      });
+    return () => {
+      disposed = true;
+      unlisten?.();
+    };
+  }, [inTauri]);
+
   const handleCancelWorkspaceImport = useCallback(() => {
     if (workspaceImportBusy) {
       return;
@@ -492,12 +599,31 @@ function App() {
   }, [workspaceImportBusy]);
 
   const handleConfirmWorkspaceImport = useCallback(
-    async (
-      choice:
-        | { mode: "new"; name: string }
-        | { mode: "existing"; groupId: string },
-    ) => {
+    async (choice: ImportChoice) => {
       if (!workspaceScan || workspaceScan.markdownPaths.length === 0) {
+        return;
+      }
+      // One dropped document: open it like Open does; a group is optional.
+      if (isSingleDocDrop(workspaceScan)) {
+        const [docPath] = workspaceScan.markdownPaths;
+        setWorkspaceScan(null);
+        try {
+          if (choice.mode === "new") {
+            setGroups(await createFileGroup(choice.name, [docPath]));
+            setLiveNotice(`Added to new group ${choice.name}`);
+          } else if (choice.mode === "existing") {
+            setGroups(await addPathsToGroup(choice.groupId, [docPath]));
+            setLiveNotice("Added to group");
+          }
+        } catch (err) {
+          const message = err instanceof Error ? err.message : String(err);
+          setError(message);
+          return;
+        }
+        await openPath(docPath, { addToRecent: true });
+        return;
+      }
+      if (choice.mode === "open") {
         return;
       }
       setWorkspaceImportBusy(true);
@@ -532,7 +658,7 @@ function App() {
         setLoading(LOADING_IDLE);
       }
     },
-    [workspaceScan],
+    [openPath, workspaceScan],
   );
 
   const handleRemove = useCallback(
@@ -932,7 +1058,8 @@ function App() {
         }
         missingPaths={missingPaths}
         theme={theme}
-        onThemeChange={setTheme}
+        onThemeChange={(next) => setAppearance((prev) => ({ ...prev, theme: next }))}
+        onOpenAppearance={() => setAppearanceOpen(true)}
         onOpen={() => void handleOpen()}
         onOpenWorkspace={() => void handleOpenWorkspace()}
         onSelect={(path) => void openPath(path)}
@@ -1012,6 +1139,7 @@ function App() {
             theme={theme}
             softBreaks={softBreaksForActive}
             onImagesChange={handleImagesChange}
+            onHeadingsChange={setDocHeadings}
             backToGroup={
               sourceGroup
                 ? {
@@ -1053,6 +1181,7 @@ function App() {
             membership={membership}
             linkedDocs={linkedDocs}
             images={images}
+            headings={docHeadings}
             forceOpenGroups={forceOpenGroups}
             onToggleCollapse={() =>
               void persistLayout({
@@ -1068,6 +1197,7 @@ function App() {
             onRemoveFromGroup={(id) => void handleRemoveFromGroup(id)}
             onOpenLinked={(path) => void openPath(path)}
             onScrollToImage={(index) => previewRef.current?.scrollToImage(index)}
+            onScrollToHeading={(id) => previewRef.current?.scrollToHeading(id)}
             onOpenGroup={handleSelectGroup}
             onForceOpenGroupsConsumed={() => setForceOpenGroups(false)}
             exportingPdf={loading.active && loading.label === "Saving preview PDF…"}
@@ -1100,6 +1230,20 @@ function App() {
         </>
       ) : null}
 
+      {dropActive ? (
+        <div className="drop-overlay" aria-hidden="true">
+          <div className="drop-overlay-card">
+            <strong>Drop to open</strong>
+            <span>Markdown files, folders, or a .code-workspace file</span>
+          </div>
+        </div>
+      ) : null}
+      <AppearanceModal
+        open={appearanceOpen}
+        appearance={appearance}
+        onChange={setAppearance}
+        onClose={() => setAppearanceOpen(false)}
+      />
       <WorkspaceImportModal
         open={Boolean(workspaceScan)}
         scan={workspaceScan}

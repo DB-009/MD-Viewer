@@ -16,6 +16,7 @@ import {
 import { fileNameFromPath } from "../lib/openMarkdown";
 import type { FileGroup } from "../lib/groupsStore";
 import type { DocImageRef, LinkedDocRef } from "../lib/parseDocMeta";
+import type { DocHeading } from "./MarkdownPreview";
 import "./RightSidebar.css";
 
 type RightSidebarProps = {
@@ -29,6 +30,7 @@ type RightSidebarProps = {
   membership: FileGroup[];
   linkedDocs: LinkedDocRef[];
   images: DocImageRef[];
+  headings: DocHeading[];
   forceOpenGroups: boolean;
   onToggleCollapse: () => void;
   onTogglePin: () => void;
@@ -39,6 +41,7 @@ type RightSidebarProps = {
   onRemoveFromGroup: (groupId: string) => void;
   onOpenLinked: (path: string) => void;
   onScrollToImage: (index: number) => void;
+  onScrollToHeading: (id: string) => void;
   onOpenGroup: (groupId: string) => void;
   onForceOpenGroupsConsumed: () => void;
   exportingPdf: boolean;
@@ -63,6 +66,7 @@ export function RightSidebar({
   membership,
   linkedDocs,
   images,
+  headings,
   forceOpenGroups,
   onToggleCollapse,
   onTogglePin,
@@ -73,6 +77,7 @@ export function RightSidebar({
   onRemoveFromGroup,
   onOpenLinked,
   onScrollToImage,
+  onScrollToHeading,
   onOpenGroup,
   onForceOpenGroupsConsumed,
   exportingPdf,
@@ -87,6 +92,7 @@ export function RightSidebar({
 }: RightSidebarProps) {
   const [openSections, setOpenSections] = useState<Record<string, boolean>>({
     groups: false,
+    outline: false,
     linked: false,
     images: false,
   });
@@ -352,6 +358,28 @@ export function RightSidebar({
                   </button>
                 </div>
               ))}
+            </Accordion>
+
+            <Accordion
+              id="doc-outline"
+              title="On this page"
+              count={headings.length}
+              open={openSections.outline}
+              onToggle={() => toggle("outline")}
+            >
+              <nav className="right-outline" aria-label="On this page">
+                {headings.map((h) => (
+                  <button
+                    key={h.id}
+                    type="button"
+                    className={`right-outline-item level-${h.level}`}
+                    title={h.text}
+                    onClick={() => onScrollToHeading(h.id)}
+                  >
+                    {h.text}
+                  </button>
+                ))}
+              </nav>
             </Accordion>
 
             <Accordion

@@ -1,0 +1,101 @@
+/*
+ * Theme tokens, ported from Command Hub's @commandhub/ui theme.css (plain CSS,
+ * no Tailwind). HSL triplets such as `217 91% 63%`; use them as
+ * `hsl(var(--primary))` or `hsl(var(--primary) / 0.15)`.
+ *
+ * Three layers, all CSS variables on <html>:
+ *   - Mode: the `dark` class picks the .dark defaults below.
+ *   - App colours (palette): lib/appearance/surface.ts sets the 12 surface
+ *     tokens inline; with no palette these defaults apply.
+ *   - Accent: lib/appearance/accent.ts sets --primary, --primary-hover,
+ *     --primary-foreground and --ring inline.
+ * Status colours (danger, warning, success, info) are fixed per mode.
+ *
+ * App.css maps the app's own variables (--bg-app, --link, ...) onto these.
+ */
+
+:root {
+  --background: 0 0% 98%;
+  --foreground: 0 0% 9%;
+  --card: 0 0% 100%;
+  --card-foreground: 0 0% 9%;
+  --muted: 0 0% 95%;
+  --muted-foreground: 0 0% 38%;
+  --faint: 0 0% 55%;
+  --border: 0 0% 89%;
+  --border-strong: 0 0% 80%;
+  --primary: 221 83% 53%;
+  --primary-hover: 221 83% 47%;
+  --primary-foreground: 0 0% 100%;
+  --accent: 0 0% 93%;
+  --sidebar: 0 0% 96%;
+  --sidebar-foreground: 0 0% 9%;
+  --ring: 221 83% 53%;
+  --danger: 0 72% 48%;
+  --warning: 32 95% 40%;
+  --success: 142 72% 30%;
+  --info: 205 85% 40%;
+}
+
+.dark {
+  --background: 0 0% 7%;
+  --foreground: 0 0% 93%;
+  --card: 0 0% 10%;
+  --card-foreground: 0 0% 93%;
+  --muted: 0 0% 14%;
+  --muted-foreground: 0 0% 63%;
+  --faint: 0 0% 45%;
+  --border: 0 0% 17%;
+  --border-strong: 0 0% 24%;
+  --primary: 217 91% 63%;
+  --primary-hover: 217 91% 69%;
+  --primary-foreground: 0 0% 8%;
+  --accent: 0 0% 15%;
+  --sidebar: 0 0% 5%;
+  --sidebar-foreground: 0 0% 90%;
+  --ring: 217 91% 63%;
+  --danger: 0 72% 63%;
+  --warning: 38 92% 56%;
+  --success: 142 60% 50%;
+  --info: 205 85% 62%;
+}
+
+::selection {
+  background: hsl(var(--primary) / 0.3);
+}
+
+/* Native checkboxes, radios and ranges take the accent colour. */
+input[type="checkbox"],
+input[type="radio"],
+input[type="range"] {
+  accent-color: hsl(var(--primary));
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: hsl(var(--muted-foreground) / 0.45) hsl(var(--muted));
+}
+
+*::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+*::-webkit-scrollbar-track {
+  background: hsl(var(--muted));
+  border-radius: 999px;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: hsl(var(--muted-foreground) / 0.4);
+  border: 2px solid hsl(var(--muted));
+  border-radius: 999px;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background: hsl(var(--muted-foreground) / 0.65);
+}
+
+*::-webkit-scrollbar-corner {
+  background: hsl(var(--muted));
+}

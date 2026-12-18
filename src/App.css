@@ -1,84 +1,67 @@
-:root,
-:root[data-theme="light"] {
+/*
+ * The app's own variables, mapped onto the theme tokens in theme.css, so the
+ * mode, app colours (palette) and accent restyle everything. Prefer these
+ * names (or the tokens directly) over raw colours in component CSS.
+ */
+:root {
   color-scheme: light;
-  --text: #1f2328;
-  --text-strong: #0f1419;
-  --text-muted: #6e7781;
-  --text-subtle: #57606a;
-  --bg-app: #e6e9ee;
-  --bg-sidebar: linear-gradient(180deg, #eceff3 0%, #e6e9ee 100%);
-  --bg-preview: #ffffff;
-  --bg-path: #fafbfc;
-  --bg-button: #ffffff;
-  --bg-button-hover: #f6f8fa;
-  --bg-button-active: #eef1f5;
-  --bg-recent-active: #dde7f5;
-  --bg-list-item: #ffffff;
-  --bg-recent-hover: #d0d6de;
-  --bg-code: #dde1e7;
-  --bg-pre: #e1e5eb;
-  --bg-table-head: #dde1e7;
-  --bg-table-alt: #eef1f5;
-  --bg-loading: #eef2f6;
-  --bg-doc-frame: #d5dae1;
-  --border: #d8dee4;
-  --border-soft: #eaeef2;
-  --border-button: #c9d1d9;
-  --border-button-hover: #afb8c1;
-  --border-quote: #d0d7de;
-  --link: #0969da;
-  --danger: #cf222e;
-  --danger-bg: rgba(207, 34, 46, 0.08);
-  --theme-toggle-bg: #e7ebf0;
-  --theme-toggle-border: #d0d7de;
-  --theme-toggle-icon: #6e7781;
-  --theme-toggle-icon-hover: #1f2328;
-  --theme-toggle-hover: rgba(255, 255, 255, 0.55);
-  --theme-toggle-active-bg: #ffffff;
-  --theme-toggle-active-icon: #1f2328;
+  --text: hsl(var(--foreground));
+  --text-strong: hsl(var(--card-foreground));
+  --text-muted: hsl(var(--muted-foreground));
+  --text-subtle: hsl(var(--muted-foreground));
+  --bg: hsl(var(--background));
+  --bg-app: hsl(var(--sidebar));
+  --bg-sidebar: hsl(var(--sidebar));
+  --bg-preview: hsl(var(--background));
+  --bg-path: hsl(var(--background));
+  --bg-button: hsl(var(--card));
+  --bg-button-hover: hsl(var(--accent));
+  --bg-button-active: hsl(var(--muted));
+  --bg-recent-active: hsl(var(--primary) / 0.15);
+  --bg-list-item: hsl(var(--card));
+  --bg-recent-hover: hsl(var(--accent));
+  --bg-code: hsl(var(--accent));
+  --bg-pre: hsl(var(--accent));
+  --bg-table-head: hsl(var(--accent));
+  --bg-table-alt: hsl(var(--muted));
+  --bg-loading: hsl(var(--muted));
+  --bg-doc-frame: hsl(hsl(var(--border)));
+  --border-soft: hsl(hsl(var(--border)) / 0.6);
+  --border-button: hsl(var(--border-strong));
+  --border-button-hover: hsl(var(--faint));
+  --border-quote: hsl(var(--border-strong));
+  --link: hsl(var(--primary));
+  --danger-bg: hsl(hsl(var(--danger)) / 0.1);
+  --theme-toggle-bg: hsl(var(--muted));
+  --theme-toggle-border: hsl(hsl(var(--border)));
+  --theme-toggle-icon: hsl(var(--muted-foreground));
+  --theme-toggle-icon-hover: hsl(var(--foreground));
+  --theme-toggle-hover: hsl(var(--accent));
+  --theme-toggle-active-bg: hsl(var(--card));
+  --theme-toggle-active-icon: hsl(var(--foreground));
+  /* Document surfaces, stepped from the page like markdownViewer_web's panel / fill / code-bg. */
+  --prose-panel: color-mix(in oklab, hsl(var(--foreground)) 3%, hsl(var(--background)));
+  --prose-fill: color-mix(in oklab, hsl(var(--foreground)) 6%, hsl(var(--background)));
+  --prose-code-bg: color-mix(in oklab, hsl(var(--foreground)) 3.5%, hsl(var(--background)));
+  --prose-accent-soft: hsl(var(--primary) / 0.11);
+  --prose-accent-text: hsl(var(--primary));
 }
 
-:root[data-theme="dark"] {
+.dark {
   color-scheme: dark;
-  --text: #e6edf3;
-  --text-strong: #f0f3f6;
-  --text-muted: #8b949e;
-  --text-subtle: #9da7b3;
-  --bg-app: #0d1117;
-  --bg-sidebar: linear-gradient(180deg, #161b22 0%, #0f141a 100%);
-  --bg-preview: #0d1117;
-  --bg-path: #161b22;
-  --bg-button: #21262d;
-  --bg-button-hover: #30363d;
-  --bg-button-active: #3d444d;
-  --bg-recent-active: #1f3a5f;
+  /* Dark list rows sit on the sidebar; light ones are white tiles. */
   --bg-list-item: transparent;
-  --bg-recent-hover: #21262d;
-  --bg-code: #21262d;
-  --bg-pre: #161b22;
-  --bg-table-head: #161b22;
-  --bg-table-alt: #12171e;
-  --bg-loading: #21262d;
-  --bg-doc-frame: #010409;
-  --border: #30363d;
-  --border-soft: #21262d;
-  --border-button: #30363d;
-  --border-button-hover: #484f58;
-  --border-quote: #3d444d;
-  --link: #4493f8;
-  --danger: #f85149;
-  --danger-bg: rgba(248, 81, 73, 0.12);
-  --theme-toggle-bg: #0d1117;
-  --theme-toggle-border: #30363d;
-  --theme-toggle-icon: #8b949e;
-  --theme-toggle-icon-hover: #e6edf3;
-  --theme-toggle-hover: rgba(255, 255, 255, 0.06);
-  --theme-toggle-active-bg: #30363d;
-  --theme-toggle-active-icon: #f0f3f6;
+  --bg-doc-frame: hsl(var(--sidebar));
+  --prose-panel: color-mix(in oklab, hsl(var(--foreground)) 4%, hsl(var(--background)));
+  --prose-fill: color-mix(in oklab, hsl(var(--foreground)) 9%, hsl(var(--background)));
+  --prose-code-bg: color-mix(in oklab, black 35%, hsl(var(--background)));
+  --prose-accent-soft: hsl(var(--primary) / 0.18);
 }
 
 :root {
-  font-family: "Segoe UI", "IBM Plex Sans", "Helvetica Neue", sans-serif;
+  /* Same typeface as Command Hub and markdownViewer_web. */
+  font-family: "Inter Variable", "Segoe UI", system-ui, sans-serif;
+  font-feature-settings: "cv11", "ss01";
   font-size: 14px;
   line-height: 1.5;
   font-weight: 400;
@@ -154,7 +137,7 @@ button {
   border-radius: 999px;
   background: var(--bg-recent-active);
   color: var(--text-strong);
-  border: 1px solid var(--border);
+  border: 1px solid hsl(var(--border));
   font-size: 12px;
   font-weight: 600;
   pointer-events: none;
@@ -162,8 +145,8 @@ button {
 
 .live-banner.danger {
   background: var(--danger-bg);
-  color: var(--danger);
-  border-color: color-mix(in srgb, var(--danger) 40%, var(--border));
+  color: hsl(var(--danger));
+  border-color: color-mix(in srgb, hsl(var(--danger)) 40%, hsl(var(--border)));
 }
 
 /* Print / Save as PDF: only the rendered markdown body */
@@ -242,6 +225,7 @@ button {
     border-left-color: #000 !important;
   }
 
+  body.print-preview .markdown-body table,
   body.print-preview .markdown-body th,
   body.print-preview .markdown-body td {
     border-color: #000 !important;
@@ -261,4 +245,41 @@ button {
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
   }
+}
+
+/* Native drag-and-drop of files / folders onto the window. */
+.drop-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 2500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 32px;
+  background: hsl(var(--background) / 0.7);
+  pointer-events: none;
+}
+
+.drop-overlay-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: min(520px, 100%);
+  padding: 48px 24px;
+  border: 2px dashed hsl(var(--primary));
+  border-radius: 16px;
+  background: hsl(var(--primary) / 0.1);
+  color: var(--text);
+  text-align: center;
+}
+
+.drop-overlay-card strong {
+  font-size: 18px;
+  color: hsl(var(--primary));
+}
+
+.drop-overlay-card span {
+  font-size: 13px;
+  color: var(--text-muted);
 }

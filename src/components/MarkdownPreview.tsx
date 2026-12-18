@@ -4,27 +4,31 @@ import {
   useImperativeHandle,
   useMemo,
   useRef,
+  type AnchorHTMLAttributes,
   type HTMLAttributes,
   type ImgHTMLAttributes,
 } from "react";
-import ReactMarkdown, { type Options } from "react-markdown";
+import ReactMarkdown from "react-markdown";
 import remarkBreaks from "remark-breaks";
 import remarkGfm from "remark-gfm";
-import rehypeHighlight from "rehype-highlight";
 import githubLight from "highlight.js/styles/github.css?url";
 import githubDark from "highlight.js/styles/github-dark.css?url";
+import { openInDefaultBrowser } from "../lib/openExternal";
 import { resolveImageSrc } from "../lib/resolveImageSrc";
+import { documentRehypePlugins } from "../lib/markdown/plugins";
 import type { DocImageRef } from "../lib/parseDocMeta";
 import type { Theme } from "../lib/theme";
 import { MermaidBlock, mermaidSourceFromPre } from "./MermaidBlock";
 import "./MarkdownPreview.css";
 
-const rehypePlugins: Options["rehypePlugins"] = [
-  [rehypeHighlight, { plainText: ["mermaid"] }],
-];
+const rehypePlugins = documentRehypePlugins;
+
+/** A heading in the open document, for the "On this page" outline. */
+export type DocHeading = { id: string; text: string; level: number };
 
 export type MarkdownPreviewHandle = {
   scrollToImage: (index: number) => void;
+  scrollToHeading: (id: string) => void;
 };
 
 type BackToGroup = {
@@ -40,6 +44,7 @@ type MarkdownPreviewProps = {
   /** When true, single newlines render as hard breaks. */
   softBreaks?: boolean;
   onImagesChange?: (images: DocImageRef[]) => void;
+  onHeadingsChange?: (headings: DocHeading[]) => void;
   /** Shown when the document was opened from a file group. */
   backToGroup?: BackToGroup | null;
 };
@@ -70,6 +75,24 @@ function MarkdownImage({
   );
 }
 
+function handlePreviewHref(href: string | undefined, root: HTMLElement | null): void {
+  if (!href) {
+    return;
+  }
+  if (href.startsWith("#")) {
+    const id = decodeURIComponent(href.slice(1));
+    if (id) {
+      // The sanitizer prefixes author-written ids (footnotes, <a id>) with "user-content-".
+      const target =
+        root?.querySelector(`#${CSS.escape(id)}`) ??
+        root?.querySelector(`#${CSS.escape(`user-content-${id}`)}`);
+      target?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+    return;
+  }
+  void openInDefaultBrowser(href);
+}
+
 export const MarkdownPreview = forwardRef<
   MarkdownPreviewHandle,
   MarkdownPreviewProps
@@ -81,6 +104,7 @@ export const MarkdownPreview = forwardRef<
     theme,
     softBreaks = false,
     onImagesChange,
+    onHeadingsChange,
     backToGroup = null,
   },
   ref,
@@ -141,6 +165,32 @@ export const MarkdownPreview = forwardRef<
     };
   }, [content, filePath, onImagesChange]);
 
+  useEffect(() => {
+    const root = bodyRef.current;
+    if (!root) {
+      return;
+    }
+    const onClick = (event: MouseEvent) => {
+      const target = event.target;
+      if (!(target instanceof Element)) {
+        return;
+      }
+      const anchor = target.closest("a");
+      if (!anchor || !root.contains(anchor)) {
+        return;
+      }
+      event.preventDefault();
+      event.stopPropagation();
+      handlePreviewHref(anchor.getAttribute("href") ?? undefined, root);
+    };
+    root.addEventListener("click", onClick, true);
+    root.addEventListener("auxclick", onClick, true);
+    return () => {
+      root.removeEventListener("click", onClick, true);
+      root.removeEventListener("auxclick", onClick, true);
+    };
+  }, [content]);
+
   useImperativeHandle(ref, () => ({
     scrollToImage: (index: number) => {
       const el = bodyRef.current?.querySelector(
@@ -152,12 +202,45 @@ export const MarkdownPreview = forwardRef<
         window.setTimeout(() => el.classList.remove("img-flash"), 1200);
       }
     },
+    scrollToHeading: (id: string) => {
+      bodyRef.current
+        ?.querySelector(`#${CSS.escape(id)}`)
+        ?.scrollIntoView({ behavior: "smooth", block: "start" });
+    },
   }));
+
+  useEffect(() => {
+    const root = bodyRef.current;
+    if (!root || content === null) {
+      onHeadingsChange?.([]);
+      return;
+    }
+    const headings = Array.from(
+      root.querySelectorAll<HTMLElement>("h1[id], h2[id], h3[id]"),
+    )
+      .filter((el) => !el.classList.contains("sr-only"))
+      .map((el) => ({
+      id: el.id,
+      text: el.textContent?.trim() ?? "",
+      level: Number(el.tagName.slice(1)),
+    }));
+    onHeadingsChange?.(headings);
+  }, [content, softBreaks, onHeadingsChange]);
 
   const components = useMemo(
     () => ({
       img: (props: ImgHTMLAttributes<HTMLImageElement>) => (
         <MarkdownImage {...props} markdownFilePath={filePath} />
+      ),
+      a: ({
+        href,
+        children,
+        node: _node,
+        ...props
+      }: AnchorHTMLAttributes<HTMLAnchorElement> & { node?: unknown }) => (
+        <a {...props} href={href} target="_blank" rel="noopener noreferrer">
+          {children}
+        </a>
       ),
       pre: ({ node, ...props }: HTMLAttributes<HTMLPreElement> & { node?: unknown }) => {
         const mermaid = mermaidSourceFromPre(node);
@@ -233,6 +316,8 @@ export const MarkdownPreview = forwardRef<
         <ReactMarkdown
           remarkPlugins={remarkPlugins}
           rehypePlugins={rehypePlugins}
+          // The sanitizer adds the "user-content-" prefix itself; don't add it twice.
+          remarkRehypeOptions={{ clobberPrefix: "" }}
           components={components}
           urlTransform={(url) => url}
         >

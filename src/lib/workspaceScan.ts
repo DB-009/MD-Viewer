@@ -43,6 +43,19 @@ export type WorkspaceScanResult = {
   workspaceName: string;
   rootFolders: string[];
   markdownPaths: string[];
+  /** Where the files came from: a .code-workspace file (default) or a drag-and-drop. */
+  source?: "workspace" | "drop";
+  /** Local images the markdown references, checked on disk (drops only). */
+  imageStats?: ImageStats;
+};
+
+export type ImageStats = {
+  /** Local image references across all documents. */
+  referenced: number;
+  found: number;
+  missing: number;
+  /** Documents with at least one missing image. */
+  docsWithMissing: string[];
 };
 
 export type WorkspaceScanProgress = {
@@ -78,7 +91,7 @@ function extensionOf(name: string): string {
   return name.slice(i + 1).toLowerCase();
 }
 
-function isMarkdownFile(name: string): boolean {
+export function isMarkdownFile(name: string): boolean {
   return MD_EXTENSIONS.has(extensionOf(name));
 }
 
@@ -116,7 +129,7 @@ async function resolveFolderPath(
   return resolve(workspaceDir, trimmed);
 }
 
-async function collectMarkdownRecursive(
+export async function collectMarkdownRecursive(
   dir: string,
   out: string[],
   onFileFound?: () => void,
